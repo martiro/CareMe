@@ -31,6 +31,8 @@ const it = {
   delTherapyQ: 'Eliminare la terapia?', delQ: 'Eliminare?', delP: n => `«${n}» e le sue registrazioni verranno cancellate.`,
   imported: 'Terapia importata', restoreQ: 'Ripristinare la copia?', restoreP: "Sostituisce tutti i dati presenti ora nell'app.", restore: 'Ripristina', restored: 'Copia ripristinata',
   importQ: n => `Importa «${n}»`, importDay: 'Primo giorno della terapia', importPast: 'Ho già preso tutte le dosi previste fino ad adesso', importHint: 'Orari e date si possono cambiare dopo, in Terapie.', import: 'Importa', doseSaved: 'Dose registrata',
+  installT: "Installa l'app", installP: 'La trovi tra le app del telefono, si apre a tutto schermo e funziona anche senza rete.', installB: 'Installa sul telefono', installMenu: "Apri il menu del browser e scegli «Installa app» o «Aggiungi a schermata Home».", installIOS: 'Tocca Condividi, poi «Aggiungi alla schermata Home».', installIOSData: "L'app installata può non vedere i dati già inseriti qui: prima salva una copia, poi importala nell'app installata.", installed: 'App installata',
+  version: v => `CareMe, versione ${v}`, check: 'Verifica aggiornamenti', checking: 'Verifica in corso…', upToDate: "Hai già l'ultima versione", checkFail: 'Verifica non riuscita. Controlla la connessione e riprova.', checkNo: 'La verifica non è disponibile in questo browser.', newVersion: 'È disponibile una nuova versione', newVersionP: 'I tuoi dati restano al loro posto.', update: 'Aggiorna',
 };
 const en = {
   label: 'English', locale: 'en-GB', dec: '.',
@@ -64,6 +66,8 @@ const en = {
   delTherapyQ: 'Delete this therapy?', delQ: 'Delete?', delP: n => `“${n}” and its records will be deleted.`,
   imported: 'Therapy imported', restoreQ: 'Restore this backup?', restoreP: 'It replaces all the data now in the app.', restore: 'Restore', restored: 'Backup restored',
   importQ: n => `Import “${n}”`, importDay: 'First day of the therapy', importPast: 'I have already taken every dose due so far', importHint: 'You can change times and dates later, in Therapies.', import: 'Import', doseSaved: 'Dose recorded',
+  installT: 'Install the app', installP: 'It sits with your other apps, opens full screen and works without a connection.', installB: 'Install on this device', installMenu: 'Open the browser menu and choose “Install app” or “Add to Home screen”.', installIOS: 'Tap Share, then “Add to Home Screen”.', installIOSData: 'The installed app may not see data you have already entered here. Save a backup first, then import it in the installed app.', installed: 'App installed',
+  version: v => `CareMe, version ${v}`, check: 'Check for updates', checking: 'Checking…', upToDate: 'You have the latest version', checkFail: 'Could not check. Check your connection and try again.', checkNo: 'Update checks are not available in this browser.', newVersion: 'A new version is available', newVersionP: 'Your data stays in place.', update: 'Update',
 };
 const es = {
   label: 'Español', locale: 'es-ES', dec: ',',
@@ -97,5 +101,7 @@ const es = {
   delTherapyQ: '¿Eliminar el tratamiento?', delQ: '¿Eliminar?', delP: n => `Se borrarán «${n}» y sus registros.`,
   imported: 'Tratamiento importado', restoreQ: '¿Restaurar la copia?', restoreP: 'Sustituye todos los datos que hay ahora en la aplicación.', restore: 'Restaurar', restored: 'Copia restaurada',
   importQ: n => `Importar «${n}»`, importDay: 'Primer día del tratamiento', importPast: 'Ya he tomado todas las dosis previstas hasta ahora', importHint: 'Puedes cambiar las horas y las fechas después, en Tratamientos.', import: 'Importar', doseSaved: 'Dosis registrada',
+  installT: 'Instala la aplicación', installP: 'La tendrás junto a tus otras aplicaciones, se abre a pantalla completa y funciona sin conexión.', installB: 'Instalar en el teléfono', installMenu: 'Abre el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».', installIOS: 'Toca Compartir y luego «Añadir a pantalla de inicio».', installIOSData: 'Es posible que la aplicación instalada no vea los datos ya introducidos aquí: guarda antes una copia e impórtala en la aplicación instalada.', installed: 'Aplicación instalada',
+  version: v => `CareMe, versión ${v}`, check: 'Buscar actualizaciones', checking: 'Buscando…', upToDate: 'Ya tienes la última versión', checkFail: 'No se ha podido comprobar. Revisa la conexión e inténtalo de nuevo.', checkNo: 'Este navegador no permite buscar actualizaciones.', newVersion: 'Hay una nueva versión disponible', newVersionP: 'Tus datos se conservan.', update: 'Actualizar',
 };
 export const LANGS = { it, en, es };

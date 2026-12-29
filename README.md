@@ -54,9 +54,19 @@ Record a medicine only when you take it. You can set a daily maximum and write y
 
 CareMe follows the browser's language and falls back to English. You can change it in **More**. Names, notes and warnings stay as you typed them.
 
+### Install and updates
+
+<img src="docs/screenshots/version-and-updates.png" width="240" align="right" alt="Bottom of the More view: data controls, version number and the button that checks for updates">
+
+**More** has a button that installs the app. Where the browser does not offer one, such as on iPhone, it shows the steps instead.
+
+The version number is at the bottom of **More**, next to a button that checks for updates. CareMe also checks on its own when it starts and when you return to it after six hours. A new version is applied only when you tap **Update**, and your data stays in place.
+
+<br clear="right">
+
 ### Reminders and data
 
-<img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="More view: calendar file, notifications, language and data">
+<img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="More view: install button, calendar file and notifications">
 
 - **Calendar file:** exports an `.ics` file with every scheduled dose from today onwards. Your calendar app can then remind you even when CareMe is closed.
 - **In-app notifications:** repeat every 15 minutes, for up to two hours, until you record the dose. They only arrive while the app is open, because there is no server to send them.
@@ -66,7 +76,7 @@ CareMe follows the browser's language and falls back to English. You can change 
 
 ## Getting started
 
-1. Open the published site on your phone and add it to the Home screen.
+1. Open the published site on your phone and install it from **More**. On iPhone, do this before you enter data, because the installed app may not see what you entered in Safari.
 2. Create a therapy, or import a therapy file. Add photos when you edit a medicine.
 3. In **More**, create the calendar file and import it into your calendar. Check that the events have an alert at the right time.
 
@@ -95,13 +105,20 @@ Then open <http://localhost:8000>.
 | `core.js` | Dates, phases, dose calculation and `.ics` export |
 | `i18n.js` | Interface text in each language |
 | `photos.js` | Photo resizing and storage |
-| `sw.js` | Offline cache and notification actions |
+| `version.js` | Version number, shared by the app and the service worker |
+| `sw.js` | Offline cache, updates and notification actions |
 | `manifest.webmanifest`, `icons/` | Installation metadata and icons |
 | `docs/screenshots/` | Images used in this README |
 
-When the list of app files changes, update `FILES` and the version in `CACHE` in `sw.js`.
+### Releasing a version
 
-To add a language, copy a block in `i18n.js`, translate it and add it to `LANGS`.
+Increase `APP_VERSION` in `version.js` with **every** release. Installed apps serve files from their cache, so without a new number they keep running the old version. When you add or remove an app file, also update `FILES` in `sw.js`.
+
+For the same reason, turn on **Update on reload** in the browser's service worker tools while you develop.
+
+### Adding a language
+
+Copy a block in `i18n.js`, translate it and add it to `LANGS`.
 
 ### Deployment
 

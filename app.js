@@ -135,7 +135,9 @@ function viewTer() {
 
 function viewAltro() {
   const p = 'Notification' in window ? Notification.permission : 'no';
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   return `<h1>${_.more}</h1>${storageOk ? '' : `<p class="err">${_.noStorage}</p>`}
+    ${installed() ? '' : `<div class="card"><h3>${_.installT}</h3><p>${_.installP}</p>${self.installPrompt ? `<button class="pri wide" data-a="install">${_.installB}</button>` : ios ? `<p><strong>${_.installIOS}</strong></p>${S.therapies.length ? `<p class="mut">${_.installIOSData}</p>` : ''}` : `<p><strong>${_.installMenu}</strong></p>`}</div>`}
     <div class="card"><h3>${_.icsT}</h3><p>${_.icsP}</p><p class="mut">${_.icsN}</p><button class="pri wide" data-a="ics">${_.icsB}</button></div>
     <div class="card"><h3>${_.notT}</h3><p>${_.notP}</p>
     ${p === 'granted' ? `<p><strong>${_.notOn}</strong></p><button class="btn" data-a="testN">${_.notTest}</button>` : p === 'denied' ? `<p class="err">${_.notDenied}</p>` : p === 'no' ? `<p>${_.notNo}</p>` : `<button class="btn" data-a="askN">${_.notAsk}</button>`}</div>
@@ -143,12 +145,43 @@ function viewAltro() {
     <div class="card"><h3>${_.dataT}</h3><p>${_.dataP}</p>
     <div class="row"><button class="btn" data-a="backup">${_.backup}</button><button class="btn" data-a="import">${_.importFile}</button></div>
     <p><button class="dan" data-a="wipe">${_.wipe}</button></p></div>
-    <p class="mut">${_.disclaimer}</p>`;
+    <p class="mut">${_.disclaimer}</p>
+    <div class="row sp ver"><span>${_.version(self.APP_VERSION)}</span>${waiting ? '' : `<button class="btn" data-a="check">${_.check}</button>`}</div>`;
+}
+
+// ---------- Installazione e aggiornamenti ----------
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const refresh = () => { if (!dlg.open) render(); };
+let reg = null, waiting = null, lastCheck = 0;
+addEventListener('installchange', refresh);
+addEventListener('appinstalled', () => { self.installPrompt = null; toast(_.installed); refresh(); });
+matchMedia('(display-mode: standalone)').addEventListener?.('change', refresh);
+
+// Segue il download di una nuova versione fino a quando è pronta. Al primo avvio (nessuna versione attiva) non c'è nulla da proporre.
+function follow(w) {
+  return new Promise(ok => {
+    const step = () => {
+      if (w.state === 'installed' && reg.active) { waiting = w; refresh(); }
+      if (w.state !== 'installing') { w.removeEventListener('statechange', step); ok(w.state !== 'redundant'); }
+    };
+    w.addEventListener('statechange', step); step();
+  });
+}
+async function startSW() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  const had = !!navigator.serviceWorker.controller; let going = false;
+  navigator.serviceWorker.addEventListener('message', e => fromNotif(e.data));
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !going && !dlg.open) { going = true; location.reload(); } });
+  try {
+    reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); lastCheck = Date.now();
+    reg.addEventListener('updatefound', () => { if (reg.installing) follow(reg.installing); });
+    const w = reg.waiting || reg.installing; if (w) follow(w);
+  } catch { }
 }
 
 const ICON = { oggi: 'M5 13l5 5 9-11', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', ter: 'M7 17l10-10M5.5 11.500l6-6a4.900 4.900 0 017 7l-6 6a4.900 4.900 0 01-7-7z', altro: 'M4 7h16M4 12h16M4 17h16' };
 function render() {
-  $('#view').innerHTML = { oggi: viewOggi, cal: viewCal, ter: viewTer, altro: viewAltro }[tab]();
+  $('#view').innerHTML = (waiting ? `<div class="card row sp upd"><div class="grow"><h3>${_.newVersion}</h3><span class="mut">${_.newVersionP}</span></div><button class="pri" data-a="update">${_.update}</button></div>` : '') + { oggi: viewOggi, cal: viewCal, ter: viewTer, altro: viewAltro }[tab]();
   $('#nav').innerHTML = [['oggi', _.today], ['cal', _.calendar], ['ter', _.therapies], ['altro', _.more]].map(([k, l]) =>
     `<button data-a="tab" data-t="${k}"${tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${l}</button>`).join('');
   const late = C.dayDoses(S.therapies, today()).filter(d => status(d) === 'late').length;
@@ -308,6 +341,21 @@ const ACT = {
   delI: () => { const { i, tid } = draft; ask(_.delQ, _.delP(i.name), _.del, () => { const t = T(tid); t.items = t.items.filter(x => x.id !== i.id); forget(i); save(); sweep(); close(); render(); }, true); },
   expT: b => { const t = T(b.dataset.t); download(`careme-therapy-${t.name.replace(/[^\p{L}\d]+/gu, '-')}.json`, JSON.stringify({ type: 'careme-terapia', therapy: t, photos: photosOf([t]) }, null, 1), 'application/json'); },
   backup: () => download(`careme-backup-${today()}.json`, JSON.stringify({ type: 'careme-backup', data: S, photos: photosOf(S.therapies) }), 'application/json'),
+  install: async () => {
+    const p = self.installPrompt; if (!p) return;
+    self.installPrompt = null; p.prompt(); p.userChoice.finally(refresh); // la proposta vale una volta sola
+  },
+  check: async b => {
+    if (!reg) return toast(_.checkNo);
+    b.disabled = true; b.textContent = _.checking;
+    try {
+      await reg.update(); lastCheck = Date.now();
+      const w = reg.installing || reg.waiting, ok = w ? await follow(w) : true;
+      if (!ok) throw new Error(); if (!waiting) toast(_.upToDate); else scrollTo(0, 0);
+    } catch { toast(_.checkFail); }
+    refresh();
+  },
+  update: () => { waiting?.postMessage('aggiorna'); },
   import: () => $('#file').click(),
   doImport: async () => {
     const t = draft.imp, v = $('#impD').value; if (!DATE.test(v)) return err(_.eFirst);
@@ -388,10 +436,7 @@ function fromNotif({ action, key }) {
   else if (action === 'snooze') { S.notified[key] = Date.now(); save(); }
   else { tab = 'oggi'; day = today(); render(); }
 }
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('message', e => fromNotif(e.data));
-}
+startSW();
 navigator.storage?.persist?.().catch(() => {});
 render();
 loadPhotos().then(() => { if (photos.size && !dlg.open) render(); }).catch(() => {});
@@ -399,4 +444,4 @@ const q = new URLSearchParams(location.search);
 if (q.has('dose')) { fromNotif({ action: q.get('azione'), key: q.get('dose') }); history.replaceState(null, '', './'); }
 tick(); setInterval(tick, 2e4);
 setInterval(() => { if (!dlg.open && !document.hidden && tab === 'oggi') render(); }, 6e4);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (!dlg.open) render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (!dlg.open) render(); if (reg && Date.now() - lastCheck > 6 * 36e5) { lastCheck = Date.now(); reg.update().catch(() => {}); } } });

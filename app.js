@@ -11,7 +11,7 @@ const today = () => iso(new Date());
 
 // ---------- Stato ----------
 const KEY = 'careme';
-const empty = () => ({ v: 1, therapies: [], log: {}, prn: [], notified: {} });
+const empty = () => ({ v: 1, therapies: [], log: {}, prn: [], notified: {}, notes: [], tick: 0 });
 let S = empty(), storageOk = true;
 try { S = { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('dosi') /* nome precedente */ || '{}') }; } catch { storageOk = false; }
 // ---------- Lingua ----------
@@ -152,7 +152,7 @@ function viewAltro() {
 // ---------- Installazione e aggiornamenti ----------
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const refresh = () => { if (!dlg.open) render(); };
-let reg = null, waiting = null, lastCheck = 0;
+let reg = null, waiting = null, updating = false, lastCheck = 0;
 addEventListener('installchange', refresh);
 addEventListener('appinstalled', () => { self.installPrompt = null; toast(_.installed); refresh(); });
 matchMedia('(display-mode: standalone)').addEventListener?.('change', refresh);
@@ -171,7 +171,7 @@ async function startSW() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
   const had = !!navigator.serviceWorker.controller; let going = false;
   navigator.serviceWorker.addEventListener('message', e => fromNotif(e.data));
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !going && !dlg.open) { going = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (((had && !dlg.open) || updating) && !going) { going = true; location.reload(); } });
   try {
     reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); lastCheck = Date.now();
     reg.addEventListener('updatefound', () => { if (reg.installing) follow(reg.installing); });
@@ -179,13 +179,13 @@ async function startSW() {
   } catch { }
 }
 
-const ICON = { oggi: 'M5 13l5 5 9-11', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', ter: 'M7 17l10-10M5.5 11.500l6-6a4.900 4.900 0 017 7l-6 6a4.900 4.900 0 01-7-7z', altro: 'M4 7h16M4 12h16M4 17h16' };
+const ICON = { avv: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4', oggi: 'M5 13l5 5 9-11', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', ter: 'M7 17l10-10M5.5 11.500l6-6a4.900 4.900 0 017 7l-6 6a4.900 4.900 0 01-7-7z', altro: 'M4 7h16M4 12h16M4 17h16' };
 function render() {
-  $('#view').innerHTML = (waiting ? `<div class="card row sp upd"><div class="grow"><h3>${_.newVersion}</h3><span class="mut">${_.newVersionP}</span></div><button class="pri" data-a="update">${_.update}</button></div>` : '') + { oggi: viewOggi, cal: viewCal, ter: viewTer, altro: viewAltro }[tab]();
-  $('#nav').innerHTML = [['oggi', _.today], ['cal', _.calendar], ['ter', _.therapies], ['altro', _.more]].map(([k, l]) =>
-    `<button data-a="tab" data-t="${k}"${tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${l}</button>`).join('');
-  const late = C.dayDoses(S.therapies, today()).filter(d => status(d) === 'late').length;
-  try { late ? navigator.setAppBadge?.(late)?.catch(() => {}) : navigator.clearAppBadge?.()?.catch(() => {}); } catch { }
+  $('#view').innerHTML = (waiting ? `<div class="card row sp upd"><div class="grow"><h3>${_.newVersion}</h3><span class="mut">${_.newVersionP}</span></div><button class="pri" data-a="update">${_.update}</button></div>` : '') + { oggi: viewOggi, avv: viewAvv, cal: viewCal, ter: viewTer, altro: viewAltro }[tab]();
+  const nu = unread().length;
+  $('#nav').innerHTML = [['oggi', _.today], ['avv', _.notices], ['cal', _.calendar], ['ter', _.therapies], ['altro', _.more]].map(([k, l]) =>
+    `<button data-a="tab" data-t="${k}"${tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${k === 'avv' && nu ? `<b class="cnt" aria-label="${_.unread(nu)}">${nu}</b>` : ''}${l}</button>`).join('');
+  badge();
 }
 
 // ---------- Finestre ----------
@@ -285,12 +285,13 @@ function findDose(key) { const [id, date] = key.split('|'); return DATE.test(dat
 function mark(key, s) {
   const d = findDose(key); if (!d || d.date > today()) return;
   if (s) S.log[key] = { s, ts: d.date === today() ? Date.now() : null }; else delete S.log[key];
-  save(); render();
+  alerts.delete(key); save(); render();
+  reg?.getNotifications({ tag: key }).then(l => l.forEach(n => n.close())).catch(() => {});
 }
 function addPrn(i) { S.prn.push({ id: C.uid(), item: i.id, ts: Date.now() }); save(); close(); render(); toast(_.recordedToast); }
 
 const ACT = {
-  tab: b => { tab = b.dataset.t; if (tab === 'oggi') day = today(); render(); scrollTo(0, 0); },
+  tab: b => { if (b.dataset.t === 'avv') return openNotes(); tab = b.dataset.t; if (tab === 'oggi') day = today(); render(); scrollTo(0, 0); },
   day: b => { day = b.dataset.d; tab = 'oggi'; render(); scrollTo(0, 0); },
   mon: b => { const d = parse(month + '-01'); d.setMonth(d.getMonth() + +b.dataset.n); month = iso(d).slice(0, 7); render(); },
   take: b => mark(b.dataset.k, S.log[b.dataset.k]?.s === 'taken' ? null : 'taken'),
@@ -337,6 +338,8 @@ const ACT = {
       <div class="foot"><button class="btn" data-a="close">${_.close}</button>${d && d.date <= today() && S.log[d.key]?.s !== 'taken' ? `<button class="pri" data-a="takeC" data-k="${h(d.key)}">${_.markTaken}</button>` : ''}</div>`);
     dlg.scrollTop = 0;
   },
+  alTake: b => { mark(b.dataset.k, 'taken'); showAlert(); },
+  clearN: () => { S.notes = []; save(); render(); },
   takeC: b => { mark(b.dataset.k, 'taken'); close(); },
   delI: () => { const { i, tid } = draft; ask(_.delQ, _.delP(i.name), _.del, () => { const t = T(tid); t.items = t.items.filter(x => x.id !== i.id); forget(i); save(); sweep(); close(); render(); }, true); },
   expT: b => { const t = T(b.dataset.t); download(`careme-therapy-${t.name.replace(/[^\p{L}\d]+/gu, '-')}.json`, JSON.stringify({ type: 'careme-terapia', therapy: t, photos: photosOf([t]) }, null, 1), 'application/json'); },
@@ -355,7 +358,7 @@ const ACT = {
     } catch { toast(_.checkFail); }
     refresh();
   },
-  update: () => { waiting?.postMessage('aggiorna'); },
+  update: () => { updating = true; waiting?.postMessage('aggiorna'); },
   import: () => $('#file').click(),
   doImport: async () => {
     const t = draft.imp, v = $('#impD').value; if (!DATE.test(v)) return err(_.eFirst);
@@ -370,9 +373,9 @@ const ACT = {
   },
   askN: () => { Notification.requestPermission().then(() => { render(); tick(); }); },
   testN: () => { notify(_.testT, _.testB, null); },
-  wipe: () => ask(_.wipeQ, _.wipeP, _.wipe, () => { S = { ...empty(), lang: S.lang }; try { localStorage.removeItem('dosi'); } catch { } save(); sweep(); close(); render(); }, true),
+  wipe: () => ask(_.wipeQ, _.wipeP, _.wipe, () => { S = { ...empty(), lang: S.lang, tick: Date.now() }; try { localStorage.removeItem('dosi'); } catch { } save(); sweep(); close(); render(); }, true),
 };
-function forget(i) { for (const k in S.log) if (k.startsWith(i.id + '|')) delete S.log[k]; S.prn = S.prn.filter(p => p.item !== i.id); }
+function forget(i) { for (const k in S.log) if (k.startsWith(i.id + '|')) delete S.log[k]; S.prn = S.prn.filter(p => p.item !== i.id); S.notes = S.notes.filter(n => !n.k.startsWith(i.id + '|')); }
 
 let busy = false; // evita doppi tocchi durante i salvataggi
 document.addEventListener('click', async e => {
@@ -384,7 +387,11 @@ for (const id of ['cam', 'gal']) $('#' + id).addEventListener('change', async e 
   const f = e.target.files[0], d = draft; e.target.value = ''; if (!f || !d?.i) return;
   try { const img = await shrink(f), k = C.uid(); if (draft !== d) return; d.fresh[k] = img; d.i.photos.push(k); formI(); } catch { if (draft === d) err(_.photoBad); }
 });
-dlg.addEventListener('close', () => { draft = pending = null; });
+dlg.addEventListener('close', () => {
+  if (dlg.open) return;
+  draft = pending = null; if (dlg.querySelector('[data-alert]')) alerts.clear(); dlg.innerHTML = '';
+  render(); if (alerts.size) showAlert();
+});
 dlg.addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f || !draft) return;
   const px = e.target.closest('[data-p]'), o = px ? draft.i.phases[+px.dataset.p] : draft.i || draft.t;
@@ -413,28 +420,86 @@ $('#file').addEventListener('change', async e => {
 
 // ---------- Notifiche (ad app aperta) ----------
 async function notify(title, body, key, image) {
-  const o = { body, icon: 'icons/icon-192.png', tag: key || 'prova', renotify: true, data: { key }, actions: key ? [{ action: 'taken', title: _.taken }, { action: 'snooze', title: _.snooze }] : [] };
+  const o = { body, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', requireInteraction: true, vibrate: [250, 120, 250], tag: key || 'prova', renotify: true, data: { key }, actions: key ? [{ action: 'taken', title: _.taken }, { action: 'snooze', title: _.snooze }] : [] };
   if (image) o.image = image;
   try { const r = await navigator.serviceWorker?.getRegistration(); if (r) return await r.showNotification(title, o); delete o.actions; new Notification(title, o); } catch { toast(title); }
 }
-function tick() {
-  if (today() !== lastToday) { if (day === lastToday) day = today(); lastToday = today(); if (!dlg.open) render(); }
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const now = Date.now(); let ch = false;
-  for (const d of C.dayDoses(S.therapies, today())) {
-    const w = now - due(d);
-    if (S.log[d.key] || w < 0 || w > 2 * 36e5 || now - (S.notified[d.key] || 0) < 15 * 6e4) continue;
-    const inf = C.phaseInfo(d, S.log);
-    notify(nameOf(d.i), [d.qty ? qtyOf(d.qty, d.i.unit) + (inf ? ` (${_.nOf(inf.n, inf.tot)})` : '') : '', d.i.notes].filter(Boolean).join('. '), d.key, photos.get(pics(d.i)[0]));
-    S.notified[d.key] = now; ch = true;
+// Ogni dose che scatta finisce in S.notes. S.tick è l'ultimo controllo: alla riapertura si recupera ciò che è scattato nel frattempo.
+const noteOpen = n => { const d = findDose(n.k); return d && due(d) === n.due && !S.log[n.k] ? d : null; };
+const unread = () => S.notes.filter(n => !n.seen && noteOpen(n));
+function collect(now) {
+  const from = Math.max(S.tick || now - 2 * 36e5, now - 7 * 864e5); let add = 0;
+  for (let day = iso(new Date(from)); day <= today(); day = addDays(day, 1)) for (const d of C.dayDoses(S.therapies, day)) {
+    const w = due(d);
+    if (w <= from || w > now || S.log[d.key] || S.notes.some(n => n.k === d.key && n.due === w)) continue;
+    S.notes.push({ k: d.key, due: w, at: now, title: nameOf(d.i), qty: d.qty, unit: d.i.unit || '', seen: false }); add++;
   }
-  if (ch) { for (const k in S.notified) if (now - S.notified[k] > 864e5) delete S.notified[k]; save(); }
+  S.tick = now;
+  S.notes = S.notes.filter(n => now - n.due < 30 * 864e5).sort((a, b) => b.due - a.due).slice(0, 200);
+  return add;
+}
+function tick() {
+  const turned = today() !== lastToday;
+  if (turned) { if (day === lastToday) day = today(); lastToday = today(); }
+  const now = Date.now(), add = collect(now), visible = !document.hidden; let fired = false;
+  for (const n of S.notes) {
+    if (now - n.due > 2 * 36e5) break; // elenco dal più recente
+    const d = noteOpen(n); if (!d || now - (S.notified[n.k] || 0) < 15 * 6e4) continue;
+    const inf = C.phaseInfo(d, S.log);
+    if ('Notification' in window && Notification.permission === 'granted')
+      notify(nameOf(d.i), [d.qty ? qtyOf(d.qty, d.i.unit) + (inf ? ` (${_.nOf(inf.n, inf.tot)})` : '') : '', d.i.notes].filter(Boolean).join('. '), d.key, photos.get(pics(d.i)[0]));
+    S.notified[n.k] = now; alerts.add(n.k); fired = true;
+  }
+  if (fired) for (const k in S.notified) if (now - S.notified[k] > 864e5) delete S.notified[k];
+  if (add || fired || !ticked || now - ticked > 5 * 6e4) { ticked = now; save(); }
+  if (fired && visible) { try { navigator.vibrate?.([250, 120, 250]); } catch { } if (!('Notification' in window) || Notification.permission !== 'granted') beep(); }
+  if ((add || turned) && !dlg.open) render(); else if (add) badge();
+  if (visible) showAlert();
+}
+// Avviso a schermo delle dosi appena scattate; se è aperta un'altra finestra aspetta che si chiuda
+const alerts = new Set(); let ticked = 0;
+function showAlert() {
+  if (dlg.open && !dlg.querySelector('[data-alert]')) return;
+  const ds = [...alerts].map(k => S.log[k] ? null : findDose(k)).filter(Boolean);
+  if (!ds.length) { alerts.clear(); if (dlg.open) close(); return; }
+  open(`<div data-alert><h2 class="big">${_.timeFor}</h2>${ds.map(d => `<div class="item al">${visual(d.i, d.qty, null)}<div class="grow"><h3>${h(nameOf(d.i))}</h3>${d.qty ? `<strong>${h(qtyOf(d.qty, d.i.unit))}</strong>` : ''}<div class="st">${d.time}${d.i.notes ? '. ' + h(d.i.notes) : ''}</div></div>
+    <button class="pri wide" data-a="alTake" data-k="${h(d.key)}">${d.i.kind === 'event' ? _.done : _.markTaken}</button></div>`).join('')}
+    <button class="btn wide" style="margin-top:16px" data-a="close">${_.in15}</button></div>`);
+}
+function beep() {
+  try {
+    const a = new AudioContext(); if (a.state === 'suspended') a.resume().catch(() => {});
+    [0, .25].forEach((t, n) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = n ? 1040 : 830; g.gain.setValueAtTime(.25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .22); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .23); });
+    setTimeout(() => a.close(), 1500);
+  } catch { }
+}
+function badge() {
+  const n = unread().length;
+  try { n ? navigator.setAppBadge?.(n)?.catch(() => {}) : navigator.clearAppBadge?.()?.catch(() => {}); } catch { }
+}
+// All'apertura della sezione le nuove diventano lette, ma restano evidenziate finché ci si resta
+let fresh = new Set();
+function openNotes() { tab = 'avv'; fresh = new Set(); seeNotes(); render(); scrollTo(0, 0); }
+function seeNotes() { let c = false; for (const n of S.notes) if (!n.seen) { n.seen = c = true; fresh.add(n.k + n.due); } if (c) save(); }
+function viewAvv() {
+  if (!document.hidden) seeNotes();
+  const p = 'Notification' in window ? Notification.permission : 'no', days = new Map();
+  for (const n of S.notes) { const k = iso(new Date(n.due)); days.set(k, [...(days.get(k) || []), n]); }
+  return `<h1>${_.notices}</h1>${p === 'default' ? `<div class="card"><p>${_.notP}</p><button class="pri wide" data-a="askN">${_.notAsk}</button></div>` : p === 'denied' ? `<div class="card"><p class="err">${_.notDenied}</p></div>` : ''}
+    ${S.notes.length ? '' : `<div class="card">${_.noticesNone}</div>`}
+    ${[...days].map(([k, l]) => `<h2>${k === today() ? _.today : h(fd(k))}</h2>${l.map(n => {
+      const l = S.log[n.k], d = noteOpen(n), src = findDose(n.k);
+      return `<article class="dose ${d ? 'late' : ''} ${l?.s || ''}">${src ? visual(src.i, src.qty, src.key) : ''}<div class="grow"><h3>${h(n.title)}</h3>${n.qty ? `<div><strong>${h(qtyOf(n.qty, n.unit))}</strong></div>` : ''}
+        <div class="st">${hm(n.due)}${fresh.has(n.k + n.due) ? ` <b class="new">${_.noticeNew}</b>` : ''}</div>${n.at - n.due > 3 * 6e4 ? `<div class="st">${h(_.noticeLate(hm(n.at)))}</div>` : ''}
+        <div class="st">${l ? `<b>${l.s === 'taken' ? (src?.i.kind === 'event' ? _.done : _.taken) + (l.ts ? _.atTime(hm(l.ts)) : '') : _.skipped}</b>` : d ? `<b>${_.toRecord}</b> <button class="skip" data-a="skip" data-k="${h(n.k)}">${_.skip}</button>` : ''}</div></div>
+        ${d ? `<button class="chk" data-a="take" data-k="${h(n.k)}" aria-label="${_.markTaken}: ${h(n.title)}"></button>` : ''}</article>`; }).join('')}`).join('')}
+    ${S.notes.length ? `<p><button class="btn" data-a="clearN">${_.noticesClear}</button></p>` : ''}`;
 }
 function fromNotif({ action, key }) {
   if (!key) return;
   if (action === 'taken') { mark(key, 'taken'); toast(_.doseSaved); }
-  else if (action === 'snooze') { S.notified[key] = Date.now(); save(); }
-  else { tab = 'oggi'; day = today(); render(); }
+  else if (action === 'snooze') { S.notified[key] = Date.now(); alerts.delete(key); save(); }
+  else openNotes();
 }
 startSW();
 navigator.storage?.persist?.().catch(() => {});

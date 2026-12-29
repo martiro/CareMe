@@ -54,6 +54,19 @@ Record a medicine only when you take it. You can set a daily maximum and write y
 
 CareMe follows the browser's language and falls back to English. You can change it in **More**. Names, notes and warnings stay as you typed them.
 
+### Notifications
+
+<img src="docs/screenshots/notifications.png" width="240" align="right" alt="Notifications view: reminders grouped by day, showing which doses were taken and which are not recorded">
+<img src="docs/screenshots/alert.png" width="240" align="right" alt="On-screen alert when a dose is due, with a button to record it and one to be reminded in 15 minutes">
+
+When a dose is due and the app is open, an alert appears on screen with the photo, the amount and a button to record it. If you allow notifications, the phone also shows a system notification. Both repeat every 15 minutes, for up to two hours, until you record the dose.
+
+**Notifications** lists the reminders that have gone off in the past 30 days and lets you record the ones you missed. The number on the tab and on the app icon counts new ones.
+
+While the app is closed, nothing can alert you, because there is no server to send notifications. Up to seven days of missed reminders appear in the list when you reopen it. For alerts with the app closed, use the calendar file below.
+
+<br clear="right">
+
 ### Install and updates
 
 <img src="docs/screenshots/version-and-updates.png" width="240" align="right" alt="Bottom of the More view: data controls, version number and the button that checks for updates">
@@ -69,7 +82,6 @@ The version number is at the bottom of **More**, next to a button that checks fo
 <img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="More view: install button, calendar file and notifications">
 
 - **Calendar file:** exports an `.ics` file with every scheduled dose from today onwards. Your calendar app can then remind you even when CareMe is closed.
-- **In-app notifications:** repeat every 15 minutes, for up to two hours, until you record the dose. They only arrive while the app is open, because there is no server to send them.
 - **Backup:** save and restore all your data, or share a single therapy, as a JSON file. Photos are included.
 
 <br clear="right">

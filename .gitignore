@@ -1,0 +1,5 @@
+# Dati personali esportati dall'app: non vanno mai nel repo
+*da-importare*.json
+terapia-*.json
+dosi-copia-*.json
+*.ics

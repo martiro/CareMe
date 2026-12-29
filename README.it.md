@@ -8,7 +8,7 @@ CareMe è una PWA installabile, senza back-end. Tutto ciò che inserisci resta n
 
 <p>
   <img src="docs/screenshots/today.png" width="240" alt="Vista Oggi: le dosi del giorno in ordine di orario, con la posizione nella fase in corso">
-  <img src="docs/screenshots/therapies.png" width="240" alt="Vista Terapie: un farmaco a scalare in tre fasi, con l'avanzamento disegnato come un blister">
+  <img src="docs/screenshots/therapies.png" width="240" alt="Vista Terapie: un farmaco a scalare in tre fasi, ognuna nel suo riquadro con le dosi e lo stato">
   <img src="docs/screenshots/calendar.png" width="240" alt="Vista Calendario: un mese con un punto colorato per ogni farmaco">
 </p>
 
@@ -39,6 +39,8 @@ Ogni farmaco è una sequenza di fasi. Una fase ha la sua quantità (vanno bene a
 - ogni giorno
 - ogni tot giorni
 - in certi giorni della settimana
+
+In **Terapie** ogni fase ha il suo riquadro, con quantità, date, stato e dosi. Le dosi prese hanno una spunta, quella di oggi è cerchiata, e quelle saltate o non registrate hanno un segno proprio. Le fasi con più di 14 dosi mostrano invece una barra di avanzamento.
 
 L'ultima fase può essere senza fine. Nello stesso programma puoi inserire anche visite ed esami.
 

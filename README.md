@@ -8,7 +8,7 @@ CareMe is an installable PWA with no back end. Everything you enter stays in you
 
 <p>
   <img src="docs/screenshots/today.png" width="240" alt="Today view: the day's doses by time, with a counter showing the position in the current phase">
-  <img src="docs/screenshots/therapies.png" width="240" alt="Therapies view: a tapering medicine in three phases, with a blister-style progress display">
+  <img src="docs/screenshots/therapies.png" width="240" alt="Therapies view: a tapering medicine in three phases, each in its own box with its doses and status">
   <img src="docs/screenshots/calendar.png" width="240" alt="Calendar view: a month with coloured dots for each medicine">
 </p>
 
@@ -39,6 +39,8 @@ Each medicine is a sequence of phases. A phase has its own amount (fractions suc
 - every day
 - every few days
 - on chosen weekdays
+
+In **Therapies**, each phase has its own box with the amount, dates, status and doses. Taken doses show a tick, today's dose is circled, and skipped or unrecorded ones have their own marks. Phases longer than 14 doses show a progress bar instead.
 
 The last phase can be open-ended. Appointments and tests can go in the same plan.
 

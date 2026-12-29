@@ -4,7 +4,7 @@ import { photos, isPhoto, loadPhotos, putPhotos, keepOnly, shrink } from './phot
 const { iso, addDays, parse } = C;
 const $ = s => document.querySelector(s);
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const COL = ['#1a73c9', '#c2410c', '#15803d', '#9333ea', '#be185d', '#0e7490', '#a16207', '#64748b'];
+const COL = [0, 1, 2, 3, 4, 5, 6, 7].map(n => `var(--k${n})`); // definiti in style.css, chiari e scuri
 const UNITS = ['compressa', 'capsula', 'gocce', 'ml', 'bustina', 'fiala', 'puff', 'cerotto', 'applicazione', 'unità'];
 const col = i => COL[i.color] || COL[0];
 const today = () => iso(new Date());
@@ -50,10 +50,14 @@ function freqOf(p) {
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'on'; clearTimeout(tt); tt = setTimeout(() => t.className = '', 3500); }
 
 // Pillola disegnata in proporzione alla dose: intera, metà, un quarto
-function pill(q, c, s = 30, on = true) {
-  const f = q == null ? 1 : q >= 1 ? 1 : q, a = 2 * Math.PI * f, x = 12 + 10 * Math.sin(a), y = 12 - 10 * Math.cos(a);
-  const shape = f === 1 ? '<circle cx="12" cy="12" r="10"' : `<path d="M12 12V2A10 10 0 ${f > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z"`;
-  return `<svg class="pill" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="${c}" stroke-width="1.5" opacity=".5"/>${shape} fill="${c}" opacity="${on ? 1 : .22}"/></svg>`;
+function pill(q, c, s = 30, mark = '') {
+  const box = `<svg class="pill ${mark === 'today' ? 'td' : ''}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">`;
+  if (mark === 'taken') return box + '<circle cx="12" cy="12" r="11.400" fill="var(--ok)"/><path d="M7 12.500l3.500 3.500 6.500-7.500" fill="none" stroke="var(--card)" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (mark === 'skipped') return box + '<circle cx="12" cy="12" r="10.500" fill="none" stroke="var(--mut)" stroke-width="1.800"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="var(--mut)" stroke-width="2.200" stroke-linecap="round"/></svg>';
+  if (mark === 'late') return box + '<circle cx="12" cy="12" r="10.500" fill="var(--card)" stroke="var(--late)" stroke-width="1.800"/><path d="M12 6.500v6.500M12 16.800v.1" stroke="var(--late)" stroke-width="2.800" stroke-linecap="round"/></svg>';
+  const f = q == null ? 1 : q >= 1 ? 1 : q, a = 2 * Math.PI * f, x = 12 + 9.5 * Math.sin(a), y = 12 - 9.5 * Math.cos(a);
+  const shape = f === 1 ? '<circle cx="12" cy="12" r="9.500"' : `<path d="M12 12V2.500A9.500 9.500 0 ${f > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z"`;
+  return box + `<circle cx="12" cy="12" r="10.500" fill="var(--card)" stroke="${c}" stroke-width="1.800"/>${shape} fill="${c}"/></svg>`;
 }
 // Foto del farmaco, se c'è, con accanto la quantità disegnata
 const pics = i => (i.photos || []).filter(id => photos.has(id));
@@ -122,17 +126,28 @@ function stockLine(t, i) {
   const s = sup(t, i); if (!s && !i.pack) return '';
   return `<div class="stk">${s ? `<p class="${s.low ? 'err' : ''}">${h(stockText(i, s))}</p>` : ''}<button class="btn" data-a="restock" data-i="${h(i.id)}">${_.addStock}</button></div>`;
 }
+// Una fase: quantità, date, stato e le sue dosi (pillole fino a 14, poi una barra)
+function phaseHTML(t, i, p, when) {
+  const now = today(), ds = [];
+  if (p.end) for (let d = p.start; d <= p.end; d = addDays(d, 1)) ds.push(...C.dosesOn(t, i, d));
+  const marks = ds.map(d => { const s = status(d); return s === 'todo' ? (d.date === now ? 'today' : '') : s; }), count = m => marks.filter(x => x === m).length;
+  const taken = count('taken'), late = count('late'), skipped = count('skipped');
+  const state = p.start > now ? 'next' : p.end && (p.end < now || taken + skipped === ds.length) ? 'done' : 'now';
+  const text = [p.end ? (p.start === p.end ? short(p.start) : _.fromTo(short(p.start), short(p.end))) : _.from(short(p.start)) + _.noEnd, p.end ? _.takenOf(taken, ds.length) : ''].filter(Boolean).join(', ');
+  const pct = n => ds.length ? (n / ds.length * 100).toFixed(1) : 0;
+  return `<div class="fa ${state}"><div class="row sp"><strong class="q">${h(qtyOf(p.qty, i.unit))}</strong><span class="tag ${state}">${h(state === 'done' ? _.phDone : state === 'now' ? _.phNow : _.phFrom(short(p.start)))}</span></div>
+    ${when ? `<div class="mut cap">${h(when)}</div>` : ''}<div class="mut">${h(text)}</div>
+    ${!ds.length ? '' : ds.length <= 14 ? `<div class="pl" aria-hidden="true">${ds.map((d, n) => pill(d.qty, col(i), 34, marks[n])).join('')}</div>`
+      : `<div class="bar" aria-hidden="true"><i style="width:${pct(taken)}%;background:var(--ok)"></i><i style="width:${pct(skipped)}%;background:var(--mut)"></i><i style="width:${pct(late)}%;background:var(--late)"></i></div>`}
+    ${late ? `<div class="err sm">${_.lateN(late)}</div>` : ''}${skipped ? `<div class="mut">${_.skippedN(skipped)}</div>` : ''}</div>`;
+}
 function itemHTML(t, i) {
   let body;
   if (i.kind === 'prn') body = `<p>${_.asNeeded}: ${h(qtyOf(i.qty, i.unit))}${i.max ? _.maxDay(i.max) : ''}</p>${i.warn ? `<p class="err">${h(i.warn)}</p>` : ''}`;
   else if (i.kind === 'event') body = `<p>${h(fd(C.itemStart(t, i)))}, ${i.time}</p>`;
   else {
-    const sp = C.phaseSpans(t, i), all = C.itemEnd(t, i) ? C.allDoses(t, i, 121) : [];
-    body = sp.map(p => `<p>${h(_.itemTimes(qtyOf(p.qty, i.unit), freqOf(p), p.times.join(_.and)))}<br><span class="mut">${p.end ? (p.start === p.end ? short(p.start) : _.fromTo(short(p.start), short(p.end))) : _.from(short(p.start)) + _.noEnd}</span></p>`).join('');
-    if (all.length && all.length <= 120) {
-      const k = all.filter(d => S.log[d.key]?.s === 'taken').length;
-      body += `<div class="blister" role="img" aria-label="${_.takenOf(k, all.length)}">${all.map(d => pill(d.qty, col(i), 22, S.log[d.key]?.s === 'taken')).join('')}</div><p class="mut">${_.takenOf(k, all.length)}</p>`;
-    }
+    const sp = C.phaseSpans(t, i), when = p => _.freqTimes(freqOf(p), p.times.join(_.and)), same = sp.every(p => when(p) === when(sp[0]));
+    body = (same && sp[0] ? `<p class="mut cap">${h(when(sp[0]))}</p>` : '') + sp.map(p => phaseHTML(t, i, p, same ? '' : when(p))).join('');
   }
   return `<div class="item"><div class="row sp">${pics(i).length ? visual(i, null) : ''}<h3 class="grow">${h(nameOf(i))}</h3><button class="btn" data-a="editI" data-t="${h(t.id)}" data-i="${h(i.id)}" aria-label="${_.edit}: ${h(i.name)}">${_.edit}</button></div>${body}${i.notes ? `<p class="mut">${h(i.notes)}</p>` : ''}${stockLine(t, i)}</div>`;
 }

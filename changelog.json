@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.7.0", "date": "2026-12-29",
+    "it": ["Terapie più chiare: ogni fase ha il suo riquadro, con le sue dosi e lo stato.", "Colori più leggibili, soprattutto nel tema scuro."],
+    "en": ["Clearer therapies: each phase has its own box, with its doses and status.", "Easier colours to read, especially in the dark theme."],
+    "es": ["Tratamientos más claros: cada fase tiene su recuadro, con sus dosis y su estado.", "Colores más legibles, sobre todo en el tema oscuro."]
+  },
+  {
     "version": "1.6.0", "date": "2026-12-29",
     "it": ["Scelta del tema in Altro: automatico, chiaro o scuro."],
     "en": ["Theme choice in More: automatic, light or dark."],

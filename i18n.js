@@ -15,7 +15,7 @@ const it = {
   prnCount: (n, m) => `Registrate: ${n}${m ? ' di ' + m : ''}`, prnNone: 'Nessuna registrata', maxReached: '. Massimo raggiunto.', atHour: h => `Ore ${h}`, del: 'Elimina',
   overMax: (n, m) => `Hai già registrato ${n} dosi oggi: il massimo indicato è ${m}.`,
   prevMonth: 'Mese precedente', nextMonth: 'Mese successivo',
-  itemTimes: (q, f, t) => `${q}, ${f} alle ${t}`, fromTo: (a, b) => `dal ${a} al ${b}`, from: a => `dal ${a}`, noEnd: ', senza fine', ended: ', conclusa', takenOf: (n, t) => `${n} prese su ${t}`,
+  freqTimes: (f, t) => `${f} alle ${t}`, fromTo: (a, b) => `dal ${a} al ${b}`, from: a => `dal ${a}`, noEnd: ', senza fine', ended: ', conclusa', takenOf: (n, t) => `prese ${n} su ${t}`,
   edit: 'Modifica', add: 'Aggiungi', newShort: 'Nuova', addMed: 'Aggiungi farmaco', export: 'Esporta', noTherapies: 'Nessuna terapia. Creane una, o importa un file da Altro.',
   noStorage: 'La memoria del browser non è disponibile: i dati non vengono salvati.',
   icsT: 'Promemoria nel calendario', icsP: 'Suonano anche ad app chiusa. Crea un file con tutte le dosi da oggi in poi e importalo nel calendario del telefono.', icsN: 'Se poi cambi la terapia, elimina i vecchi eventi e importa di nuovo il file.', icsB: 'Crea file per il calendario', icsNone: 'Nessuna dose in programma da oggi',
@@ -38,6 +38,7 @@ const it = {
   stockLeft: q => `In casa: ${q}.`, stockOut: d => `Senza riacquisto manca la dose del ${d}.`, stockEnough: 'Basta per finire la terapia.', stockMissing: q => `Per finire la terapia mancano ${q}.`, buy: n => `Ricompra ${n}`, bought: 'Ho ricomprato', addStock: 'Aggiungi scorta', boughtQ: u => `Quantità aggiunta (${u})`, stockSaved: 'Scorta aggiornata', eStock: 'Scorta non valida: usa un numero, per esempio 20 o 7,5.', eLead: "L'anticipo deve essere un numero intero da 1 a 90.",
   history: "Novità delle versioni", newVersionN: v => `È disponibile la versione ${v}`,
   theme: 'Tema', themes: { auto: 'Come il telefono', light: 'Chiaro', dark: 'Scuro' },
+  phDone: 'Finita', phNow: 'In corso', phFrom: d => `Dal ${d}`, lateN: n => `${n} da registrare`, skippedN: n => n === 1 ? '1 saltata' : `${n} saltate`,
 };
 const en = {
   label: 'English', locale: 'en-GB', dec: '.',
@@ -55,7 +56,7 @@ const en = {
   prnCount: (n, m) => `Recorded: ${n}${m ? ' of ' + m : ''}`, prnNone: 'None recorded', maxReached: '. Maximum reached.', atHour: h => `At ${h}`, del: 'Delete',
   overMax: (n, m) => `Doses already recorded today: ${n}. The maximum you set is ${m}.`,
   prevMonth: 'Previous month', nextMonth: 'Next month',
-  itemTimes: (q, f, t) => `${q}, ${f} at ${t}`, fromTo: (a, b) => `${a} to ${b}`, from: a => `from ${a}`, noEnd: ', no end date', ended: ', finished', takenOf: (n, t) => `${n} of ${t} taken`,
+  freqTimes: (f, t) => `${f} at ${t}`, fromTo: (a, b) => `${a} to ${b}`, from: a => `from ${a}`, noEnd: ', no end date', ended: ', finished', takenOf: (n, t) => `${n} of ${t} taken`,
   edit: 'Edit', add: 'Add', newShort: 'New', addMed: 'Add medicine', export: 'Export', noTherapies: 'No therapies yet. Create one, or import a file from More.',
   noStorage: 'Browser storage is not available, so your data is not being saved.',
   icsT: 'Calendar reminders', icsP: "These work even when the app is closed. Create a file with every dose from today onwards, then import it into your phone's calendar.", icsN: 'If you change the therapy later, delete the old events and import a new file.', icsB: 'Create calendar file', icsNone: 'No doses scheduled from today',
@@ -78,6 +79,7 @@ const en = {
   stockLeft: q => `At home: ${q}.`, stockOut: d => `Without a refill, you will miss the dose on ${d}.`, stockEnough: 'Enough to finish the therapy.', stockMissing: q => `Still needed to finish the therapy: ${q}.`, buy: n => `Buy more ${n}`, bought: 'I bought more', addStock: 'Add supply', boughtQ: u => `Amount added (${u})`, stockSaved: 'Supply updated', eStock: 'Invalid supply: use a number, for example 20 or 7.5.', eLead: 'The notice must be a whole number from 1 to 90.',
   history: "What's new in each version", newVersionN: v => `Version ${v} is available`,
   theme: 'Theme', themes: { auto: 'Same as the phone', light: 'Light', dark: 'Dark' },
+  phDone: 'Finished', phNow: 'In progress', phFrom: d => `From ${d}`, lateN: n => `${n} not recorded`, skippedN: n => `${n} skipped`,
 };
 const es = {
   label: 'Español', locale: 'es-ES', dec: ',',
@@ -95,7 +97,7 @@ const es = {
   prnCount: (n, m) => `Registradas: ${n}${m ? ' de ' + m : ''}`, prnNone: 'Ninguna registrada', maxReached: '. Máximo alcanzado.', atHour: h => `A las ${h}`, del: 'Eliminar',
   overMax: (n, m) => `Dosis ya registradas hoy: ${n}. El máximo indicado es ${m}.`,
   prevMonth: 'Mes anterior', nextMonth: 'Mes siguiente',
-  itemTimes: (q, f, t) => `${q}, ${f} a las ${t}`, fromTo: (a, b) => `del ${a} al ${b}`, from: a => `desde el ${a}`, noEnd: ', sin fecha de fin', ended: ', terminado', takenOf: (n, t) => `${n} de ${t} tomadas`,
+  freqTimes: (f, t) => `${f} a las ${t}`, fromTo: (a, b) => `del ${a} al ${b}`, from: a => `desde el ${a}`, noEnd: ', sin fecha de fin', ended: ', terminado', takenOf: (n, t) => `tomadas ${n} de ${t}`,
   edit: 'Editar', add: 'Añadir', newShort: 'Nuevo', addMed: 'Añadir medicamento', export: 'Exportar', noTherapies: 'No hay tratamientos. Crea uno o importa un archivo desde Más.',
   noStorage: 'La memoria del navegador no está disponible: los datos no se guardan.',
   icsT: 'Recordatorios en el calendario', icsP: 'Suenan aunque la aplicación esté cerrada. Crea un archivo con todas las dosis a partir de hoy e impórtalo en el calendario del teléfono.', icsN: 'Si después cambias el tratamiento, elimina los eventos antiguos e importa un archivo nuevo.', icsB: 'Crear archivo de calendario', icsNone: 'No hay dosis previstas a partir de hoy',
@@ -118,5 +120,6 @@ const es = {
   stockLeft: q => `En casa: ${q}.`, stockOut: d => `Si no compras más, faltará la dosis del ${d}.`, stockEnough: 'Alcanza para terminar el tratamiento.', stockMissing: q => `Para terminar el tratamiento faltan ${q}.`, buy: n => `Comprar ${n}`, bought: 'Ya he comprado', addStock: 'Añadir existencias', boughtQ: u => `Cantidad añadida (${u})`, stockSaved: 'Existencias actualizadas', eStock: 'Cantidad no válida: usa un número, por ejemplo 20 o 7,5.', eLead: 'La antelación debe ser un número entero de 1 a 90.',
   history: "Novedades de cada versión", newVersionN: v => `Ya está disponible la versión ${v}`,
   theme: 'Tema', themes: { auto: 'Como el teléfono', light: 'Claro', dark: 'Oscuro' },
+  phDone: 'Terminada', phNow: 'En curso', phFrom: d => `Desde el ${d}`, lateN: n => `${n} sin registrar`, skippedN: n => n === 1 ? '1 omitida' : `${n} omitidas`,
 };
 export const LANGS = { it, en, es };

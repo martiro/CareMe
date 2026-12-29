@@ -35,8 +35,12 @@ const fd = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parse(
 const short = s => fd(s, { day: 'numeric', month: 'short' });
 const hm = ts => new Date(ts).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const nameOf = i => [i.name, i.strength].filter(Boolean).join(' ');
-const unitOf = (u, q = 1) => Object.hasOwn(_.units, u) ? _.units[u][q > 1 ? 1 : 0] : u;
+const unitOf = (u, q = 1) => Object.hasOwn(_.units, u) ? _.units[u][q > 1 || q === 0 ? 1 : 0] : u;
 const qtyOf = (q, u) => `${C.fmtQty(q, _.dec)} ${unitOf(u, q)}`;
+const pl = u => unitOf(u, 2);
+const sup = (t, i) => C.supply(t, i, S.log, today());
+const lowItems = () => S.therapies.flatMap(t => t.items.map(i => ({ t, i, s: sup(t, i) }))).filter(x => x.s?.low);
+const stockText = (i, s) => [_.stockLeft(qtyOf(s.left, i.unit)), s.out ? _.stockOut(short(s.out)) : i.kind !== 'prn' && s.missing === 0 ? _.stockEnough : '', s.out && s.missing ? _.stockMissing(qtyOf(s.missing, i.unit)) : ''].filter(Boolean).join(' ');
 function freqOf(p) {
   if (p.freq === 'every') return _.everyN(p.every);
   if (p.freq === 'week') return MON.filter(w => p.week.includes(w)).map(w => wday(w, 'short')).join(', ');
@@ -90,6 +94,7 @@ function viewOggi() {
   return `<div class="row sp"><h1>${day === t ? _.today : h(fd(day, { weekday: 'long', day: 'numeric', month: 'short' }))}</h1>${day !== t ? `<button class="btn" data-a="day" data-d="${t}">${_.today}</button>` : `<span class="mut">${h(fd(t))}</span>`}</div>
     <div class="strip">${strip}</div>
     ${day === t && nOld ? `<div class="card row sp"><span class="grow">${_.pastDue(nOld)}</span><button class="btn" data-a="day" data-d="${old}">${_.view}</button></div>` : ''}
+    ${day === t ? lowItems().map(x => `<div class="card low"><h3>${h(_.buy(nameOf(x.i)))}</h3><p>${h(stockText(x.i, x.s))}</p><button class="btn" data-a="restock" data-i="${h(x.i.id)}">${_.bought}</button></div>`).join('') : ''}
     ${ds.length ? `<p class="mut">${_.recorded(done, ds.length)}</p>` : `<div class="card">${_.nothing}</div>`}
     ${slots.map(([tm, l]) => `<section class="slot"><time>${tm}</time><div>${l.map(doseHTML).join('')}</div></section>`).join('')}
     ${prn.length ? `<h2>${_.asNeeded}</h2>` + prn.map(i => { const u = prnToday(i, day), full = i.max && u.length >= i.max;
@@ -112,6 +117,10 @@ function viewCal() {
     <div class="leg">${S.therapies.flatMap(x => x.items).filter(i => i.kind !== 'prn').map(i => `<span><i style="width:11px;height:11px;border-radius:50%;background:${col(i)}"></i>${h(i.name)}</span>`).join('')}</div>`;
 }
 
+function stockLine(t, i) {
+  const s = sup(t, i); if (!s && !i.pack) return '';
+  return `<div class="stk">${s ? `<p class="${s.low ? 'err' : ''}">${h(stockText(i, s))}</p>` : ''}<button class="btn" data-a="restock" data-i="${h(i.id)}">${_.addStock}</button></div>`;
+}
 function itemHTML(t, i) {
   let body;
   if (i.kind === 'prn') body = `<p>${_.asNeeded}: ${h(qtyOf(i.qty, i.unit))}${i.max ? _.maxDay(i.max) : ''}</p>${i.warn ? `<p class="err">${h(i.warn)}</p>` : ''}`;
@@ -124,7 +133,7 @@ function itemHTML(t, i) {
       body += `<div class="blister" role="img" aria-label="${_.takenOf(k, all.length)}">${all.map(d => pill(d.qty, col(i), 22, S.log[d.key]?.s === 'taken')).join('')}</div><p class="mut">${_.takenOf(k, all.length)}</p>`;
     }
   }
-  return `<div class="item"><div class="row sp">${pics(i).length ? visual(i, null) : ''}<h3 class="grow">${h(nameOf(i))}</h3><button class="btn" data-a="editI" data-t="${h(t.id)}" data-i="${h(i.id)}" aria-label="${_.edit}: ${h(i.name)}">${_.edit}</button></div>${body}${i.notes ? `<p class="mut">${h(i.notes)}</p>` : ''}</div>`;
+  return `<div class="item"><div class="row sp">${pics(i).length ? visual(i, null) : ''}<h3 class="grow">${h(nameOf(i))}</h3><button class="btn" data-a="editI" data-t="${h(t.id)}" data-i="${h(i.id)}" aria-label="${_.edit}: ${h(i.name)}">${_.edit}</button></div>${body}${i.notes ? `<p class="mut">${h(i.notes)}</p>` : ''}${stockLine(t, i)}</div>`;
 }
 function viewTer() {
   return `<div class="row sp"><h1>${_.therapies}</h1><button class="pri" data-a="newT">${_.newShort}</button></div>
@@ -224,6 +233,8 @@ function formI() {
       ${p.freq === 'week' ? `<div class="wd">${MON.map(w => `<button data-a="wd" data-x="${x}" data-w="${w}" aria-pressed="${p.week.includes(w)}" aria-label="${wday(w, 'long')}">${wday(w, 'narrow').toUpperCase()}</button>`).join('')}</div>` : ''}
       <label>${_.times}</label><div class="row">${p.times.map((t, n) => `<span class="time"><input type="time" data-f="t${n}" value="${h(t)}" aria-label="${_.timeN(n + 1)}">${p.times.length > 1 ? `<button data-a="delH" data-x="${x}" data-n="${n}" aria-label="${_.removeTime}">×</button>` : ''}</span>`).join('')}<button class="btn" data-a="addH" data-x="${x}">${_.addTime}</button></div></div>`).join('') + `<button class="btn wide" style="margin-top:12px" data-a="addP">${_.addPhase}</button>` : ''}
     <label>${_.notes}<textarea data-f="notes" rows="2" placeholder="${_.exNotes}">${h(i.notes)}</textarea></label>
+    ${k === 'event' ? '' : `<div class="phase"><strong>${_.stock}</strong><div class="g2"><label>${h(_.perBox(pl(i.unit)))}<input data-f="pack" inputmode="decimal" value="${h(i.pack)}"></label><label>${_.leftNow}<input data-f="left" inputmode="decimal" value="${h(i.left)}" placeholder="${_.leftPh}"></label></div>
+      <label>${k === 'prn' ? _.leadDoses : _.leadDays}<input type="number" min="1" max="90" data-f="lead" value="${h(i.lead)}"></label><p class="mut">${_.stockHint}</p></div>`}
     ${k === 'event' ? '' : `<label>${_.photos}</label><p class="mut">${_.photoHint}</p>
     <div class="row">${i.photos.map(id => `<span class="thumb"><img src="${draft.fresh[id] || photos.get(id) || ''}" alt=""><button data-a="delPh" data-id="${h(id)}" aria-label="${_.removePhoto}">×</button></span>`).join('')}</div>
     ${i.photos.length < 3 ? `<div class="row" style="margin-top:8px"><button class="btn" data-a="cam">${_.takePhoto}</button><button class="btn" data-a="gal">${_.pickPhoto}</button></div>` : ''}`}
@@ -245,7 +256,10 @@ function clean(i) {
   o.photos = (Array.isArray(i.photos) ? i.photos : []).slice(0, 3);
   if (i.kind === 'event') { o.photos = []; if (!TIME.test(i.time)) bad(_.eTime); return { ...o, kind: 'event', time: i.time }; }
   o.strength = String(i.strength || '').trim(); o.unit = String(i.unit || 'compressa');
-  const q = v => C.parseQty(v) ?? bad(_.eQty);
+  const q = v => C.parseQty(v) ?? bad(_.eQty), st = i.stock;
+  o.pack = i.pack == null || String(i.pack).trim() === '' ? null : C.parseQty(i.pack) ?? bad(_.eStock);
+  o.lead = i.lead == null || i.lead === '' ? (i.kind === 'prn' ? 3 : 5) : int(i.lead, 1, 90) ?? bad(_.eLead);
+  o.stock = st && Number.isFinite(st.n) && st.n >= 0 ? { n: st.n, ts: Number(st.ts) || 0, w: !!st.w } : null;
   if (i.kind === 'prn') {
     const max = i.max ? int(i.max, 1, 99) ?? bad(_.eMax) : null;
     return { ...o, kind: 'prn', qty: q(i.qty), max, warn: String(i.warn || '').trim() };
@@ -266,7 +280,7 @@ function clean(i) {
 // src: foto nel file importato; bring: foto da salvare, con nuovi id
 function cleanT(t, keepIds, src, bring) {
   if (!t || !Array.isArray(t.items)) throw new Error(_.eTherapy);
-  return { id: keepIds && t.id || C.uid(), name: String(t.name || _.therapy), start: DATE.test(t.start) ? t.start : today(), notes: String(t.notes || ''), items: t.items.map(i => clean({ ...i, id: keepIds ? i.id : null, photos: (Array.isArray(i.photos) ? i.photos : []).filter(p => src && Object.hasOwn(src, p) && isPhoto(src[p])).slice(0, 3).map(p => { const id = C.uid(); bring[id] = src[p]; return id; }) })) };
+  return { id: keepIds && t.id || C.uid(), name: String(t.name || _.therapy), start: DATE.test(t.start) ? t.start : today(), notes: String(t.notes || ''), items: t.items.map(i => clean({ ...i, id: keepIds ? i.id : null, stock: keepIds ? i.stock : null, photos: (Array.isArray(i.photos) ? i.photos : []).filter(p => src && Object.hasOwn(src, p) && isPhoto(src[p])).slice(0, 3).map(p => { const id = C.uid(); bring[id] = src[p]; return id; }) })) };
 }
 
 const usedPhotos = ts => new Set(ts.flatMap(t => t.items.flatMap(i => i.photos || [])));
@@ -282,13 +296,35 @@ function download(name, text, type) {
 // ---------- Azioni ----------
 const T = id => S.therapies.find(t => t.id === id);
 function findDose(key) { const [id, date] = key.split('|'); return DATE.test(date) ? C.dayDoses(S.therapies, date).find(d => d.key === key && d.i.id === id) : null; }
+// Scorta: la quantità scalata (q) resta nella registrazione, così annullandola torna indietro
+const round4 = n => Math.round(n * 1e4) / 1e4;
+function spend(i, qty) {
+  if (!i.stock || !qty) return {};
+  const q = Math.min(qty, i.stock.n); i.stock.n = round4(i.stock.n - q); return { q, d: Date.now() };
+}
+function giveBack(i, l) { if (i?.stock && l?.q && l.d >= i.stock.ts) i.stock.n = round4(i.stock.n + l.q); }
+const itemOf = id => S.therapies.flatMap(t => t.items).find(i => i.id === id);
+// Un solo avviso per ogni volta che la scorta scende sotto la soglia
+function checkStock() {
+  let add = false; const low = new Map(lowItems().map(x => [x.i.id, x]));
+  for (const i of S.therapies.flatMap(t => t.items)) {
+    if (!i.stock || i.stock.w === low.has(i.id)) continue;
+    i.stock.w = low.has(i.id); add = true; const k = 'stock|' + i.id;
+    S.notes = S.notes.filter(n => n.stock !== i.id);
+    if (!i.stock.w) { reg?.getNotifications({ tag: k }).then(l => l.forEach(n => n.close())).catch(() => {}); continue; }
+    const now = Date.now(); S.notes.unshift({ k, stock: i.id, due: now, at: now, title: nameOf(i), qty: null, unit: '', seen: false });
+    if ('Notification' in window && Notification.permission === 'granted') notify(_.buy(nameOf(i)), stockText(i, low.get(i.id).s), k, photos.get(pics(i)[0]));
+  }
+  return add;
+}
 function mark(key, s) {
   const d = findDose(key); if (!d || d.date > today()) return;
-  if (s) S.log[key] = { s, ts: d.date === today() ? Date.now() : null }; else delete S.log[key];
-  alerts.delete(key); save(); render();
+  giveBack(d.i, S.log[key]);
+  if (s) S.log[key] = { s, ts: d.date === today() ? Date.now() : null, ...(s === 'taken' && (d.date === today() || due(d) >= (d.i.stock?.ts || 0)) ? spend(d.i, d.qty) : {}) }; else delete S.log[key];
+  checkStock(); alerts.delete(key); save(); render();
   reg?.getNotifications({ tag: key }).then(l => l.forEach(n => n.close())).catch(() => {});
 }
-function addPrn(i) { S.prn.push({ id: C.uid(), item: i.id, ts: Date.now() }); save(); close(); render(); toast(_.recordedToast); }
+function addPrn(i) { S.prn.push({ id: C.uid(), item: i.id, ts: Date.now(), ...spend(i, i.qty) }); checkStock(); save(); close(); render(); toast(_.recordedToast); }
 
 const ACT = {
   tab: b => { if (b.dataset.t === 'avv') return openNotes(); tab = b.dataset.t; if (tab === 'oggi') day = today(); render(); scrollTo(0, 0); },
@@ -301,7 +337,7 @@ const ACT = {
     const full = i.max && n >= i.max, m = [full ? _.overMax(n, i.max) : '', i.warn].filter(Boolean).join(' ');
     m ? ask(i.name, m, full ? _.recordAnyway : _.record, () => addPrn(i)) : addPrn(i);
   },
-  prnDel: b => { S.prn = S.prn.filter(p => p.id !== b.dataset.id); save(); render(); },
+  prnDel: b => { const p = S.prn.find(p => p.id === b.dataset.id); giveBack(itemOf(p?.item), p); S.prn = S.prn.filter(p => p.id !== b.dataset.id); checkStock(); save(); render(); },
   close, yes: () => pending?.(),
   newT: () => { draft = { isNew: true, t: { id: C.uid(), name: '', start: today(), notes: '', items: [] } }; formT(); },
   editT: b => { draft = { t: structuredClone(T(b.dataset.t)) }; formT(); },
@@ -311,9 +347,9 @@ const ACT = {
     save(); close(); tab = 'ter'; render();
   },
   delT: () => { const t = draft.t; ask(_.delTherapyQ, _.delP(t.name), _.del, () => { t.items.forEach(forget); S.therapies = S.therapies.filter(x => x.id !== t.id); save(); sweep(); close(); render(); }, true); },
-  newI: b => { const t = T(b.dataset.t); draft = { isNew: true, tid: t.id, fresh: {}, i: { photos: [], id: C.uid(), kind: 'plan', name: '', strength: '', unit: 'compressa', qty: 1, max: '', warn: '', time: '09:00', notes: '', date: t.start, color: t.items.length % COL.length, phases: [newPhase()] } }; formI(); },
+  newI: b => { const t = T(b.dataset.t); draft = { isNew: true, tid: t.id, fresh: {}, i: { photos: [], pack: '', left: '', lead: 5, id: C.uid(), kind: 'plan', name: '', strength: '', unit: 'compressa', qty: 1, max: '', warn: '', time: '09:00', notes: '', date: t.start, color: t.items.length % COL.length, phases: [newPhase()] } }; formI(); },
   editI: b => { const t = T(b.dataset.t), i = structuredClone(t.items.find(i => i.id === b.dataset.i)); const fq = q => ({ 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' })[q] || String(q ?? 1).replace('.', _.dec);
-    draft = { tid: t.id, fresh: {}, i: { photos: [], strength: '', unit: 'compressa', max: '', warn: '', time: '09:00', ...i, qty: fq(i.qty), kind: i.kind || 'plan', date: C.itemStart(t, i), phases: (i.phases || [newPhase()]).map(p => ({ ...newPhase(), ...p, qty: fq(p.qty) })) } }; formI(); },
+    draft = { tid: t.id, fresh: {}, orig: i.stock, i: { photos: [], strength: '', unit: 'compressa', lead: i.kind === 'prn' ? 3 : 5, max: '', warn: '', time: '09:00', ...i, qty: fq(i.qty), pack: i.pack ? fq(i.pack) : '', left: i.stock ? fq(i.stock.n) : '', kind: i.kind || 'plan', date: C.itemStart(t, i), phases: (i.phases || [newPhase()]).map(p => ({ ...newPhase(), ...p, qty: fq(p.qty) })) } }; formI(); },
   addP: () => { const l = draft.i.phases.at(-1); if (!l.days) return err(_.ePrev); draft.i.phases.push({ ...structuredClone(l), qty: '' }); formI(); },
   delP: b => { draft.i.phases.splice(+b.dataset.x, 1); formI(); },
   addH: b => { draft.i.phases[+b.dataset.x].times.push('20:00'); formI(); },
@@ -323,10 +359,15 @@ const ACT = {
   saveI: async () => {
     const t = T(draft.tid); try {
       if (draft.i.kind !== 'prn' && !DATE.test(draft.i.date)) throw new Error(_.eDate);
-      const o = clean({ ...draft.i, offset: draft.i.kind === 'prn' ? 0 : C.diffDays(t.start, draft.i.date) });
+      // «Rimaste» vuoto = scatola piena; se il numero non è cambiato si tiene il conteggio in corso
+      const x = String(draft.i.left).trim(), was = draft.orig, same = was && x === String(({ 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' })[was.n] || was.n).replace('.', _.dec);
+      const n0 = x === '' ? C.parseQty(draft.i.pack) : /^0+([.,]0+)?$/.test(x) ? 0 : C.parseQty(x);
+      if (x !== '' && n0 === null) throw new Error(_.eStock);
+      const stock = same ? was : n0 === null ? null : { n: n0, ts: Date.now(), w: false };
+      const o = clean({ ...draft.i, stock, offset: draft.i.kind === 'prn' ? 0 : C.diffDays(t.start, draft.i.date) });
       if (!await store(Object.fromEntries(o.photos.filter(id => draft.fresh[id]).map(id => [id, draft.fresh[id]])))) throw new Error(_.photoFail);
       const n = t.items.findIndex(x => x.id === o.id); n < 0 ? t.items.push(o) : t.items[n] = o;
-      save(); sweep(); close(); render();
+      checkStock(); save(); sweep(); close(); render();
     } catch (e) { err(e.message); }
   },
   cam: () => $('#cam').click(), gal: () => $('#gal').click(),
@@ -339,6 +380,17 @@ const ACT = {
     dlg.scrollTop = 0;
   },
   alTake: b => { mark(b.dataset.k, 'taken'); showAlert(); },
+  restock: b => {
+    const i = itemOf(b.dataset.i); if (!i) return; draft = { st: i.id };
+    open(`<h2 style="margin-top:0">${h(nameOf(i))}</h2>${i.stock ? `<p>${h(_.stockLeft(qtyOf(i.stock.n, i.unit)))}</p>` : ''}
+      <label>${h(_.boughtQ(pl(i.unit)))}<input id="stk" inputmode="decimal" value="${i.pack ? h(String(i.pack).replace('.', _.dec)) : ''}"></label><p class="err" id="err" role="alert"></p>
+      <div class="foot"><button class="btn" data-a="close">${_.cancel}</button><button class="pri" data-a="saveStock">${_.save}</button></div>`);
+  },
+  saveStock: () => {
+    const i = itemOf(draft.st), v = C.parseQty($('#stk').value); if (!i || v === null) return err(_.eStock);
+    if (i.stock) i.stock.n = round4(i.stock.n + v); else i.stock = { n: v, ts: Date.now(), w: false };
+    checkStock(); save(); close(); render(); toast(_.stockSaved);
+  },
   clearN: () => { S.notes = []; save(); render(); },
   takeC: b => { mark(b.dataset.k, 'taken'); close(); },
   delI: () => { const { i, tid } = draft; ask(_.delQ, _.delP(i.name), _.del, () => { const t = T(tid); t.items = t.items.filter(x => x.id !== i.id); forget(i); save(); sweep(); close(); render(); }, true); },
@@ -368,14 +420,17 @@ const ACT = {
     S.therapies.push(t); save(); close(); tab = 'oggi'; day = today(); render(); toast(_.imported);
   },
   ics: () => {
-    const x = C.toICS(S.therapies, today(), { qty: qtyOf, nOf: _.nOf }); if (!x.includes('BEGIN:VEVENT')) return toast(_.icsNone);
+    const t1 = addDays(today(), 1), buy = S.therapies.flatMap(t => t.items.map(i => ({ i, s: sup(t, i) }))).filter(x => x.s?.out).map(({ i, s }) => {
+      const d = addDays(s.out, -i.lead); return { id: i.id + '-stock', date: d < t1 ? t1 : d, time: '09:00', title: _.buy(nameOf(i)) };
+    });
+    const x = C.toICS(S.therapies, today(), { qty: qtyOf, nOf: _.nOf }, buy); if (!x.includes('BEGIN:VEVENT')) return toast(_.icsNone);
     download('careme-reminders.ics', x, 'text/calendar');
   },
   askN: () => { Notification.requestPermission().then(() => { render(); tick(); }); },
   testN: () => { notify(_.testT, _.testB, null); },
   wipe: () => ask(_.wipeQ, _.wipeP, _.wipe, () => { S = { ...empty(), lang: S.lang, tick: Date.now() }; try { localStorage.removeItem('dosi'); } catch { } save(); sweep(); close(); render(); }, true),
 };
-function forget(i) { for (const k in S.log) if (k.startsWith(i.id + '|')) delete S.log[k]; S.prn = S.prn.filter(p => p.item !== i.id); S.notes = S.notes.filter(n => !n.k.startsWith(i.id + '|')); }
+function forget(i) { for (const k in S.log) if (k.startsWith(i.id + '|')) delete S.log[k]; S.prn = S.prn.filter(p => p.item !== i.id); S.notes = S.notes.filter(n => !n.k.startsWith(i.id + '|') && n.stock !== i.id); }
 
 let busy = false; // evita doppi tocchi durante i salvataggi
 document.addEventListener('click', async e => {
@@ -404,8 +459,8 @@ $('#file').addEventListener('change', async e => {
     const j = JSON.parse(await f.text());
     if (['careme-backup', 'dosi-backup'].includes(j.type)) {
       const d = j.data, bring = {}, n = { ...empty(), lang: S.lang, therapies: (d.therapies || []).map(t => cleanT(t, true, j.photos, bring)) };
-      for (const [k, v] of Object.entries(d.log || {})) if (['taken', 'skipped'].includes(v?.s)) n.log[k] = { s: v.s, ts: Number(v.ts) || null };
-      n.prn = (d.prn || []).filter(p => Number(p.ts)).map(p => ({ id: C.uid(), item: String(p.item), ts: Number(p.ts) }));
+      for (const [k, v] of Object.entries(d.log || {})) if (['taken', 'skipped'].includes(v?.s)) n.log[k] = { s: v.s, ts: Number(v.ts) || null, ...(Number(v.q) > 0 ? { q: Number(v.q), d: Number(v.d) || 0 } : {}) };
+      n.prn = (d.prn || []).filter(p => Number(p.ts)).map(p => ({ id: C.uid(), item: String(p.item), ts: Number(p.ts), ...(Number(p.q) > 0 ? { q: Number(p.q), d: Number(p.d) || 0 } : {}) }));
       ask(_.restoreQ, _.restoreP, _.restore, async () => { if (!await store(bring)) return toast(_.photoFail); S = n; save(); sweep(); close(); render(); toast(_.restored); });
     } else if (['careme-terapia', 'dosi-terapia'].includes(j.type)) {
       const bring = {}, t = cleanT(j.therapy, false, j.photos, bring); draft = { imp: t, bring };
@@ -420,13 +475,13 @@ $('#file').addEventListener('change', async e => {
 
 // ---------- Notifiche (ad app aperta) ----------
 async function notify(title, body, key, image) {
-  const o = { body, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', requireInteraction: true, vibrate: [250, 120, 250], tag: key || 'prova', renotify: true, data: { key }, actions: key ? [{ action: 'taken', title: _.taken }, { action: 'snooze', title: _.snooze }] : [] };
+  const o = { body, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', requireInteraction: true, vibrate: [250, 120, 250], tag: key || 'prova', renotify: true, data: { key }, actions: key && !key.startsWith('stock|') ? [{ action: 'taken', title: _.taken }, { action: 'snooze', title: _.snooze }] : [] };
   if (image) o.image = image;
   try { const r = await navigator.serviceWorker?.getRegistration(); if (r) return await r.showNotification(title, o); delete o.actions; new Notification(title, o); } catch { toast(title); }
 }
 // Ogni dose che scatta finisce in S.notes. S.tick è l'ultimo controllo: alla riapertura si recupera ciò che è scattato nel frattempo.
 const noteOpen = n => { const d = findDose(n.k); return d && due(d) === n.due && !S.log[n.k] ? d : null; };
-const unread = () => S.notes.filter(n => !n.seen && noteOpen(n));
+const unread = () => S.notes.filter(n => !n.seen && (n.stock || noteOpen(n)));
 function collect(now) {
   const from = Math.max(S.tick || now - 2 * 36e5, now - 7 * 864e5); let add = 0;
   for (let day = iso(new Date(from)); day <= today(); day = addDays(day, 1)) for (const d of C.dayDoses(S.therapies, day)) {
@@ -441,8 +496,9 @@ function collect(now) {
 function tick() {
   const turned = today() !== lastToday;
   if (turned) { if (day === lastToday) day = today(); lastToday = today(); }
-  const now = Date.now(), add = collect(now), visible = !document.hidden; let fired = false;
+  const now = Date.now(), add = collect(now) + checkStock(), visible = !document.hidden; let fired = false;
   for (const n of S.notes) {
+    if (n.stock) continue;
     if (now - n.due > 2 * 36e5) break; // elenco dal più recente
     const d = noteOpen(n); if (!d || now - (S.notified[n.k] || 0) < 15 * 6e4) continue;
     const inf = C.phaseInfo(d, S.log);
@@ -488,6 +544,10 @@ function viewAvv() {
   return `<h1>${_.notices}</h1>${p === 'default' ? `<div class="card"><p>${_.notP}</p><button class="pri wide" data-a="askN">${_.notAsk}</button></div>` : p === 'denied' ? `<div class="card"><p class="err">${_.notDenied}</p></div>` : ''}
     ${S.notes.length ? '' : `<div class="card">${_.noticesNone}</div>`}
     ${[...days].map(([k, l]) => `<h2>${k === today() ? _.today : h(fd(k))}</h2>${l.map(n => {
+      if (n.stock) {
+        const i = itemOf(n.stock), t = S.therapies.find(t => t.items.includes(i)), s = i && sup(t, i); if (!s) return '';
+        return `<article class="dose">${visual(i, null)}<div class="grow"><h3>${h(_.buy(nameOf(i)))}</h3><div class="st">${hm(n.due)}${fresh.has(n.k + n.due) ? ` <b class="new">${_.noticeNew}</b>` : ''}</div><div>${h(stockText(i, s))}</div><button class="btn" style="margin-top:8px" data-a="restock" data-i="${h(i.id)}">${_.bought}</button></div></article>`;
+      }
       const l = S.log[n.k], d = noteOpen(n), src = findDose(n.k);
       return `<article class="dose ${d ? 'late' : ''} ${l?.s || ''}">${src ? visual(src.i, src.qty, src.key) : ''}<div class="grow"><h3>${h(n.title)}</h3>${n.qty ? `<div><strong>${h(qtyOf(n.qty, n.unit))}</strong></div>` : ''}
         <div class="st">${hm(n.due)}${fresh.has(n.k + n.due) ? ` <b class="new">${_.noticeNew}</b>` : ''}</div>${n.at - n.due > 3 * 6e4 ? `<div class="st">${h(_.noticeLate(hm(n.at)))}</div>` : ''}

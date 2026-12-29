@@ -50,6 +50,18 @@ Record a medicine only when you take it. You can set a daily maximum and write y
 
 <br clear="right">
 
+### Supply and refills
+
+<img src="docs/screenshots/refill.png" width="240" align="right" alt="Today view with a refill warning: tablets left, the first dose that would be missed and how many are needed to finish">
+
+Optionally, enter how many tablets, capsules or drops come in a box and how many you have left. CareMe subtracts the exact amount each time you record a dose, including halves and quarters.
+
+It looks ahead through the schedule, phase changes included, and warns you before the supply runs out. You choose how many days in advance; the default is five. If what you have is enough to finish the therapy, there is no warning. As-needed medicines have no schedule, so they warn when only a few doses are left.
+
+Tap **I bought more** to add a box. The calendar file also gets a refill event, based on the supply at the time you create it.
+
+<br clear="right">
+
 ### Languages
 
 CareMe follows the browser's language and falls back to English. You can change it in **More**. Names, notes and warnings stay as you typed them.

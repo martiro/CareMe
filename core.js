@@ -82,6 +82,18 @@ export function phaseInfo(dose, log) {
   return { n, tot: phaseTotal(p), taken, first: x > 0 && dose.date === p.start, last: dose.date === p.end, next: sp[x + 1] || null };
 }
 
+const r4 = n => Math.round(n * 1e4) / 1e4;
+// Scorta: quanto resta, primo giorno con una dose scoperta (out), quanto manca per finire la terapia (missing)
+export function supply(t, i, log, today) {
+  if (!i.stock || i.kind === 'event') return null;
+  const left = i.stock.n;
+  if (i.kind === 'prn') return { left, out: null, missing: null, low: left < i.lead * i.qty - 1e-6 };
+  const end = itemEnd(t, i); let need = 0, out = null;
+  for (let d = today, n = 0; end ? d <= end : n < 400 && !out; d = addDays(d, 1), n++)
+    for (const o of dosesOn(t, i, d)) if (!log[o.key]) { need += o.qty; if (!out && need > left + 1e-6) out = d; }
+  return { left, out, missing: end ? Math.max(0, Math.ceil(r4(need - left))) : null, low: !!out && diffDays(today, out) <= i.lead };
+}
+
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
 function fold(l) { // max 75 ottetti per riga
   const enc = new TextEncoder(); let out = '', n = 0;
@@ -90,7 +102,7 @@ function fold(l) { // max 75 ottetti per riga
 }
 const DOW = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 // fmt: { qty(quantità, unità), nOf(n, totale) } nella lingua dell'interfaccia
-export function toICS(ts, from, fmt) {
+export function toICS(ts, from, fmt, extra = []) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CareMe//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   const loc = (d, tm) => d.replace(/-/g, '') + 'T' + tm.replace(':', '') + '00';
@@ -124,6 +136,7 @@ export function toICS(ts, from, fmt) {
       p.times.forEach((tm, n) => ev(`${i.id}-${pi}-${n}`, first, tm, `${nm}: ${fmt.qty(p.qty, i.unit)}`, i, rule));
     });
   }
+  for (const x of extra) ev(x.id, x.date, x.time, x.title, {});
   L.push('END:VCALENDAR');
   return L.map(fold).join('\r\n') + '\r\n';
 }

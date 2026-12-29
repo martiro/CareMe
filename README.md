@@ -1,4 +1,4 @@
-# Dosi
+# CareMe
 
 PWA per programmare terapie e ricordare le somministrazioni. Senza back-end: i dati restano nel browser (localStorage).
 

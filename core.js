@@ -90,11 +90,11 @@ function fold(l) { // max 75 ottetti per riga
 }
 const DOW = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 export function toICS(ts, from) {
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dosi//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CareMe//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   const loc = (d, tm) => d.replace(/-/g, '') + 'T' + tm.replace(':', '') + '00';
   const ev = (id, date, time, title, i, rule) => {
-    L.push('BEGIN:VEVENT', `UID:${id}@dosi`, `DTSTAMP:${stamp}`, `DTSTART:${loc(date, time)}`, 'DURATION:PT10M');
+    L.push('BEGIN:VEVENT', `UID:${id}@careme`, `DTSTAMP:${stamp}`, `DTSTART:${loc(date, time)}`, 'DURATION:PT10M');
     if (rule) L.push('RRULE:' + rule);
     L.push('SUMMARY:' + esc(title));
     if (i.notes) L.push('DESCRIPTION:' + esc(i.notes));

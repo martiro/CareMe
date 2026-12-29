@@ -8,10 +8,10 @@ const col = i => COL[i.color] || COL[0];
 const today = () => iso(new Date());
 
 // ---------- Stato ----------
-const KEY = 'dosi';
+const KEY = 'careme';
 const empty = () => ({ v: 1, therapies: [], log: {}, prn: [], notified: {} });
 let S = empty(), storageOk = true;
-try { S = { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { storageOk = false; }
+try { S = { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('dosi') /* nome precedente */ || '{}') }; } catch { storageOk = false; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; } catch { storageOk = false; toast('Salvataggio non riuscito: memoria del browser non disponibile'); } }
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { S = { ...empty(), ...JSON.parse(e.newValue) }; render(); } });
 
@@ -59,7 +59,7 @@ const prnToday = (i, date) => S.prn.filter(p => p.item === i.id && iso(new Date(
 
 function viewOggi() {
   const t = today(), ds = C.dayDoses(S.therapies, day), done = ds.filter(d => S.log[d.key]?.s === 'taken').length;
-  if (!S.therapies.length) return `<h1>Dosi</h1><p>Qui vedrai cosa prendere, quando e a che punto sei.</p>
+  if (!S.therapies.length) return `<h1>CareMe</h1><p>Qui vedrai cosa prendere, quando e a che punto sei.</p>
     <div class="card"><h3>Inizia con una terapia</h3><p class="mut">Creala a mano oppure importa un file già pronto.</p>
     <div class="row"><button class="pri" data-a="newT">Nuova terapia</button><button class="btn" data-a="import">Importa file</button></div></div>`;
   const wd = (parse(day).getDay() + 6) % 7, mon = addDays(day, -wd);
@@ -266,8 +266,8 @@ const ACT = {
     } catch (e) { err(e.message); }
   },
   delI: () => { const { i, tid } = draft; ask('Eliminare?', `«${i.name}» e le sue registrazioni verranno cancellate.`, 'Elimina', () => { const t = T(tid); t.items = t.items.filter(x => x.id !== i.id); forget(i); save(); close(); render(); }, true); },
-  expT: b => { const t = T(b.dataset.t); download(`terapia-${t.name.replace(/[^\p{L}\d]+/gu, '-')}.json`, JSON.stringify({ type: 'dosi-terapia', therapy: t }, null, 1), 'application/json'); },
-  backup: () => download(`dosi-copia-${today()}.json`, JSON.stringify({ type: 'dosi-backup', data: S }), 'application/json'),
+  expT: b => { const t = T(b.dataset.t); download(`terapia-${t.name.replace(/[^\p{L}\d]+/gu, '-')}.json`, JSON.stringify({ type: 'careme-terapia', therapy: t }, null, 1), 'application/json'); },
+  backup: () => download(`careme-copia-${today()}.json`, JSON.stringify({ type: 'careme-backup', data: S }), 'application/json'),
   import: () => $('#file').click(),
   doImport: () => {
     const t = draft.imp, v = $('#impD').value; if (!DATE.test(v)) return err('Inserisci il primo giorno.');
@@ -277,11 +277,11 @@ const ACT = {
   },
   ics: () => {
     const x = C.toICS(S.therapies, today()); if (!x.includes('BEGIN:VEVENT')) return toast('Nessuna dose in programma da oggi');
-    download('promemoria-dosi.ics', x, 'text/calendar');
+    download('promemoria-careme.ics', x, 'text/calendar');
   },
   askN: async () => { await Notification.requestPermission(); render(); tick(); },
   testN: () => notify('Prova riuscita', 'Le notifiche funzionano mentre l\'app è aperta.', null),
-  wipe: () => ask('Cancellare tutto?', 'Terapie e registrazioni verranno eliminate da questo dispositivo.', 'Cancella tutto', () => { S = empty(); save(); close(); render(); }, true),
+  wipe: () => ask('Cancellare tutto?', 'Terapie e registrazioni verranno eliminate da questo dispositivo.', 'Cancella tutto', () => { S = empty(); try { localStorage.removeItem('dosi'); } catch { } save(); close(); render(); }, true),
 };
 function forget(i) { for (const k in S.log) if (k.startsWith(i.id + '|')) delete S.log[k]; S.prn = S.prn.filter(p => p.item !== i.id); }
 
@@ -297,19 +297,19 @@ $('#file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const j = JSON.parse(await f.text());
-    if (j.type === 'dosi-backup') {
+    if (['careme-backup', 'dosi-backup'].includes(j.type)) {
       const d = j.data, n = { ...empty(), therapies: (d.therapies || []).map(t => cleanT(t, true)) };
       for (const [k, v] of Object.entries(d.log || {})) if (['taken', 'skipped'].includes(v?.s)) n.log[k] = { s: v.s, ts: Number(v.ts) || null };
       n.prn = (d.prn || []).filter(p => Number(p.ts)).map(p => ({ id: C.uid(), item: String(p.item), ts: Number(p.ts) }));
       ask('Ripristinare la copia?', 'Sostituisce tutti i dati presenti ora nell\'app.', 'Ripristina', () => { S = n; save(); close(); render(); toast('Copia ripristinata'); });
-    } else if (j.type === 'dosi-terapia') {
+    } else if (['careme-terapia', 'dosi-terapia'].includes(j.type)) {
       const t = cleanT(j.therapy, false); draft = { imp: t };
       open(`<h2 style="margin-top:0">Importa «${h(t.name)}»</h2><p>${t.items.map(i => h(i.name)).join(', ')}</p>
         <label>Primo giorno della terapia<input type="date" id="impD" value="${today()}"></label>
         <label class="ck"><input type="checkbox" id="impP">Ho già preso tutte le dosi previste fino ad adesso</label>
         <p class="mut">Orari e date si possono cambiare dopo, in Terapie.</p><p class="err" id="err" role="alert"></p>
         <div class="foot"><button class="btn" data-a="close">Annulla</button><button class="pri" data-a="doImport">Importa</button></div>`);
-    } else throw new Error('Questo file non viene da Dosi.');
+    } else throw new Error('Questo file non viene da CareMe.');
   } catch (x) { toast(x instanceof SyntaxError ? 'Il file non è leggibile.' : x.message); }
 });
 

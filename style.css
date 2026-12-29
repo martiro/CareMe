@@ -74,3 +74,5 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--act);flex:none}
 .new{background:var(--act);color:var(--on)!important;border-radius:8px;padding:2px 8px;margin-left:4px;font-size:.8rem}
 .al{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:1.1rem}
 .low{border:2px solid var(--late)}.stk{margin-top:10px}
+.upd ul,details ul{margin:8px 0 12px;padding-left:22px}.upd li,details li{margin:4px 0}h4{margin:14px 0 0;font-size:1rem}
+details{margin-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--act)}summary::before{content:"›";font-size:1.4rem;margin-right:8px;line-height:1}details[open] summary::before{transform:rotate(90deg)}

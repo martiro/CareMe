@@ -155,12 +155,31 @@ function viewAltro() {
     <div class="row"><button class="btn" data-a="backup">${_.backup}</button><button class="btn" data-a="import">${_.importFile}</button></div>
     <p><button class="dan" data-a="wipe">${_.wipe}</button></p></div>
     <p class="mut">${_.disclaimer}</p>
-    <div class="row sp ver"><span>${_.version(self.APP_VERSION)}</span>${waiting ? '' : `<button class="btn" data-a="check">${_.check}</button>`}</div>`;
+    <div class="row sp ver"><span>${_.version(self.APP_VERSION)}</span>${waiting ? '' : `<button class="btn" data-a="check">${_.check}</button>`}</div>
+    ${releases.length ? `<details id="hist"${histOpen ? ' open' : ''}><summary>${_.history}</summary>${releases.map(r => release(r, true)).join('')}</details>` : ''}`;
 }
 
 // ---------- Installazione e aggiornamenti ----------
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const refresh = () => { if (!dlg.open) render(); };
+// Novità: quelle di questa versione e quelle della versione in attesa, lette dalla sua cache già scaricata
+let releases = [], news = [], histOpen = false;
+const vnum = v => String(v).split('.').reduce((a, n) => a * 1000 + (+n || 0), 0);
+const cleanLog = j => (Array.isArray(j) ? j : []).filter(r => r && /^\d+\.\d+\.\d+$/.test(r.version)).sort((a, b) => vnum(b.version) - vnum(a.version));
+const loadHistory = async () => { releases = cleanLog(await (await fetch('changelog.json')).json()); };
+async function loadNews() {
+  news = [];
+  const names = (await caches.keys()).filter(k => /^careme-\d+\.\d+\.\d+$/.test(k) && vnum(k.slice(7)) > vnum(self.APP_VERSION)).sort((a, b) => vnum(b.slice(7)) - vnum(a.slice(7)));
+  for (const k of names) {
+    const r = await (await caches.open(k)).match('changelog.json');
+    if (r) { news = cleanLog(await r.json()).filter(x => vnum(x.version) > vnum(self.APP_VERSION)); return; }
+  }
+}
+const langKey = () => Object.keys(LANGS).find(k => LANGS[k] === _);
+const points = r => { const l = r[langKey()] || r.en; return `<ul>${(Array.isArray(l) ? l : []).map(x => `<li>${h(x)}</li>`).join('')}</ul>`; };
+const release = (r, date) => `<h4>${h(r.version)}${date && DATE.test(r.date) ? ` <span class="mut">${h(fd(r.date, { day: 'numeric', month: 'long', year: 'numeric' }))}</span>` : ''}</h4>${points(r)}`;
+document.addEventListener('toggle', e => { if (e.target.id === 'hist') histOpen = e.target.open; }, true);
+
 let reg = null, waiting = null, updating = false, lastCheck = 0;
 addEventListener('installchange', refresh);
 addEventListener('appinstalled', () => { self.installPrompt = null; toast(_.installed); refresh(); });
@@ -170,7 +189,7 @@ matchMedia('(display-mode: standalone)').addEventListener?.('change', refresh);
 function follow(w) {
   return new Promise(ok => {
     const step = () => {
-      if (w.state === 'installed' && reg.active) { waiting = w; refresh(); }
+      if (w.state === 'installed' && reg.active) { waiting = w; loadNews().catch(() => {}).finally(refresh); }
       if (w.state !== 'installing') { w.removeEventListener('statechange', step); ok(w.state !== 'redundant'); }
     };
     w.addEventListener('statechange', step); step();
@@ -184,13 +203,14 @@ async function startSW() {
   try {
     reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); lastCheck = Date.now();
     reg.addEventListener('updatefound', () => { if (reg.installing) follow(reg.installing); });
-    const w = reg.waiting || reg.installing; if (w) follow(w);
+    for (const w of [reg.waiting, reg.installing]) if (w) follow(w);
+    if (reg.active) reg.update().catch(() => {}); // il controllo automatico del browser può tardare
   } catch { }
 }
 
 const ICON = { avv: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4', oggi: 'M5 13l5 5 9-11', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', ter: 'M7 17l10-10M5.5 11.500l6-6a4.900 4.900 0 017 7l-6 6a4.900 4.900 0 01-7-7z', altro: 'M4 7h16M4 12h16M4 17h16' };
 function render() {
-  $('#view').innerHTML = (waiting ? `<div class="card row sp upd"><div class="grow"><h3>${_.newVersion}</h3><span class="mut">${_.newVersionP}</span></div><button class="pri" data-a="update">${_.update}</button></div>` : '') + { oggi: viewOggi, avv: viewAvv, cal: viewCal, ter: viewTer, altro: viewAltro }[tab]();
+  $('#view').innerHTML = (waiting ? `<div class="card upd"><h3>${news[0] ? h(_.newVersionN(news[0].version)) : _.newVersion}</h3>${news.length > 1 ? news.map(r => release(r)).join('') : news.length ? points(news[0]) : ''}<div class="row sp"><span class="mut grow">${_.newVersionP}</span><button class="pri" data-a="update">${_.update}</button></div></div>` : '') + { oggi: viewOggi, avv: viewAvv, cal: viewCal, ter: viewTer, altro: viewAltro }[tab]();
   const nu = unread().length;
   $('#nav').innerHTML = [['oggi', _.today], ['avv', _.notices], ['cal', _.calendar], ['ter', _.therapies], ['altro', _.more]].map(([k, l]) =>
     `<button data-a="tab" data-t="${k}"${tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${k === 'avv' && nu ? `<b class="cnt" aria-label="${_.unread(nu)}">${nu}</b>` : ''}${l}</button>`).join('');
@@ -562,6 +582,7 @@ function fromNotif({ action, key }) {
   else openNotes();
 }
 startSW();
+loadHistory().then(() => { if (tab === 'altro') refresh(); }).catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 render();
 loadPhotos().then(() => { if (photos.size && !dlg.open) render(); }).catch(() => {});

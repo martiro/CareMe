@@ -1,6 +1,6 @@
 importScripts('version.js');
 const CACHE = 'careme-' + self.APP_VERSION;
-const FILES = ['./', 'style.css', 'version.js', 'app.js', 'core.js', 'i18n.js', 'photos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png'];
+const FILES = ['./', 'style.css', 'version.js', 'app.js', 'core.js', 'i18n.js', 'photos.js', 'changelog.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png'];
 // La nuova versione viene scaricata intera e resta in attesa finché l'utente non sceglie di aggiornare
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(

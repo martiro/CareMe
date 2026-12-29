@@ -1,0 +1,38 @@
+[
+  {
+    "version": "1.5.0", "date": "2026-12-29",
+    "it": ["L'avviso di aggiornamento riassume cosa cambia.", "In Altro puoi leggere le novità di ogni versione."],
+    "en": ["The update notice sums up what changes.", "You can read what changed in each version in More."],
+    "es": ["El aviso de actualización resume lo que cambia.", "En Más puedes leer las novedades de cada versión."]
+  },
+  {
+    "version": "1.4.0", "date": "2026-12-29",
+    "it": ["Scorta dei farmaci: indichi quante dosi hai in casa e l'app le scala.", "Avviso in anticipo quando devi ricomprare un farmaco."],
+    "en": ["Medicine supply: enter how much you have at home and the app keeps count.", "Early warning when you need to buy more."],
+    "es": ["Existencias: indica cuánto tienes en casa y la aplicación lo descuenta.", "Aviso con antelación cuando tengas que comprar más."]
+  },
+  {
+    "version": "1.3.0", "date": "2026-12-29",
+    "it": ["Avviso a schermo quando è l'ora di una dose.", "Sezione Notifiche con i promemoria scattati, anche ad app chiusa."],
+    "en": ["On-screen alert when a dose is due.", "Notifications section listing past reminders, including those from while the app was closed."],
+    "es": ["Aviso en pantalla cuando llega la hora de una dosis.", "Sección Notificaciones con los recordatorios que han saltado, también con la aplicación cerrada."]
+  },
+  {
+    "version": "1.2.0", "date": "2026-12-29",
+    "it": ["Pulsante per installare l'app.", "Numero di versione e verifica degli aggiornamenti."],
+    "en": ["Button to install the app.", "Version number and update check."],
+    "es": ["Botón para instalar la aplicación.", "Número de versión y búsqueda de actualizaciones."]
+  },
+  {
+    "version": "1.1.0", "date": "2026-12-29",
+    "it": ["App in italiano, inglese e spagnolo.", "Foto di ogni farmaco, accanto alle dosi."],
+    "en": ["App in English, Italian and Spanish.", "Photos of each medicine, next to the doses."],
+    "es": ["Aplicación en español, inglés e italiano.", "Fotos de cada medicamento junto a las dosis."]
+  },
+  {
+    "version": "1.0.0", "date": "2026-12-29",
+    "it": ["Prima versione: terapie con dosi a scalare, conteggio delle dosi, calendario e copia dei dati."],
+    "en": ["First version: therapies with tapering doses, dose count, calendar and data backup."],
+    "es": ["Primera versión: tratamientos con dosis decrecientes, recuento de dosis, calendario y copia de los datos."]
+  }
+]

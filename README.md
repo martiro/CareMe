@@ -81,11 +81,13 @@ While the app is closed, nothing can alert you, because there is no server to se
 
 ### Install and updates
 
-<img src="docs/screenshots/version-and-updates.png" width="240" align="right" alt="Bottom of the More view: data controls, version number and the button that checks for updates">
+<img src="docs/screenshots/version-and-updates.png" width="240" align="right" alt="Bottom of the More view: version number, update check and the release history, opened">
 
 **More** has a button that installs the app. Where the browser does not offer one, such as on iPhone, it shows the steps instead.
 
-The version number is at the bottom of **More**, next to a button that checks for updates. CareMe also checks on its own when it starts and when you return to it after six hours. A new version is applied only when you tap **Update**, and your data stays in place.
+The version number is at the bottom of **More**, next to a button that checks for updates. CareMe also checks on its own when it starts and when you return to it after six hours. The notice sums up what changes, covering every version you skipped. A new version is applied only when you tap **Update**, and your data stays in place.
+
+Below the version number, **What's new in each version** opens the full release history.
 
 <br clear="right">
 
@@ -130,19 +132,20 @@ Then open <http://localhost:8000>.
 | `i18n.js` | Interface text in each language |
 | `photos.js` | Photo resizing and storage |
 | `version.js` | Version number, shared by the app and the service worker |
+| `changelog.json` | What changed in each version, in every language |
 | `sw.js` | Offline cache, updates and notification actions |
 | `manifest.webmanifest`, `icons/` | Installation metadata and icons |
 | `docs/screenshots/` | Images used in this README |
 
 ### Releasing a version
 
-Increase `APP_VERSION` in `version.js` with **every** release. Installed apps serve files from their cache, so without a new number they keep running the old version. When you add or remove an app file, also update `FILES` in `sw.js`.
+Increase `APP_VERSION` in `version.js` with **every** release. Installed apps serve files from their cache, so without a new number they keep running the old version. Then add an entry with the same number at the top of `changelog.json`: it feeds both the update notice and the release history. When you add or remove an app file, also update `FILES` in `sw.js`.
 
 For the same reason, turn on **Update on reload** in the browser's service worker tools while you develop.
 
 ### Adding a language
 
-Copy a block in `i18n.js`, translate it and add it to `LANGS`.
+Copy a block in `i18n.js`, translate it and add it to `LANGS`. Do the same for the entries in `changelog.json`; any that are missing appear in English.
 
 ### Deployment
 

@@ -1,5 +1,7 @@
 # CareMe
 
+**English** | [Italiano](README.it.md)
+
 A small web app that keeps track of your medication schedule: what to take, how much, when, and how far along you are. It is built for the awkward cases, such as a dose that steps down every few days.
 
 CareMe is an installable PWA with no back end. Everything you enter stays in your browser, on your device. The interface is available in English, Italian and Spanish.
@@ -135,13 +137,16 @@ Then open <http://localhost:8000>.
 | `changelog.json` | What changed in each version, in every language |
 | `sw.js` | Offline cache, updates and notification actions |
 | `manifest.webmanifest`, `icons/` | Installation metadata and icons |
-| `docs/screenshots/` | Images used in this README |
+| `README.md`, `README.it.md` | This guide, in English and Italian |
+| `docs/screenshots/` | Images used in the guides |
 
 ### Releasing a version
 
 Increase `APP_VERSION` in `version.js` with **every** release. Installed apps serve files from their cache, so without a new number they keep running the old version. Then add an entry with the same number at the top of `changelog.json`: it feeds both the update notice and the release history. When you add or remove an app file, also update `FILES` in `sw.js`.
 
 For the same reason, turn on **Update on reload** in the browser's service worker tools while you develop.
+
+When a feature changes, update both guides.
 
 ### Adding a language
 

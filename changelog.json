@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.6.0", "date": "2026-12-29",
+    "it": ["Scelta del tema in Altro: automatico, chiaro o scuro."],
+    "en": ["Theme choice in More: automatic, light or dark."],
+    "es": ["Elección del tema en Más: automático, claro u oscuro."]
+  },
+  {
     "version": "1.5.0", "date": "2026-12-29",
     "it": ["L'avviso di aggiornamento riassume cosa cambia.", "In Altro puoi leggere le novità di ogni versione."],
     "en": ["The update notice sums up what changes.", "You can read what changed in each version in More."],

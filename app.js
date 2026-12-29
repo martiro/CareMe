@@ -21,12 +21,13 @@ function setLang() {
   const k = LANGS[S.lang] ? S.lang : nav.map(l => l.slice(0, 2).toLowerCase()).find(l => LANGS[l]) || 'en';
   _ = LANGS[k]; LOC = nav.find(l => l.toLowerCase().startsWith(k + '-')) || _.locale; document.documentElement.lang = k; $('#nav').setAttribute('aria-label', _.sections);
 }
-setLang();
+function setTheme() { const t = S.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+setLang(); setTheme();
 const wday = (w, style) => new Date(2024, 0, 7 + w, 12).toLocaleDateString(LOC, { weekday: style });
 const MON = [1, 2, 3, 4, 5, 6, 0], initials = () => MON.map(w => wday(w, 'narrow').toUpperCase());
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; } catch { storageOk = false; toast(_.saveFail); } }
-addEventListener('storage', e => { if (e.key === KEY && e.newValue) { S = { ...empty(), ...JSON.parse(e.newValue) }; setLang(); loadPhotos().catch(() => {}).then(() => { if (!dlg.open) render(); }); } });
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) { S = { ...empty(), ...JSON.parse(e.newValue) }; setLang(); setTheme(); loadPhotos().catch(() => {}).then(() => { if (!dlg.open) render(); }); } });
 
 let tab = 'oggi', day = today(), month = today().slice(0, 7), draft = null, pending = null, lastToday = today();
 
@@ -150,7 +151,8 @@ function viewAltro() {
     <div class="card"><h3>${_.icsT}</h3><p>${_.icsP}</p><p class="mut">${_.icsN}</p><button class="pri wide" data-a="ics">${_.icsB}</button></div>
     <div class="card"><h3>${_.notT}</h3><p>${_.notP}</p>
     ${p === 'granted' ? `<p><strong>${_.notOn}</strong></p><button class="btn" data-a="testN">${_.notTest}</button>` : p === 'denied' ? `<p class="err">${_.notDenied}</p>` : p === 'no' ? `<p>${_.notNo}</p>` : `<button class="btn" data-a="askN">${_.notAsk}</button>`}</div>
-    <div class="card"><h3><label for="lang" style="margin:0;font-size:inherit">${_.language}</label></h3><select id="lang">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" lang="${k}"${l === _ ? ' selected' : ''}>${l.label}</option>`).join('')}</select></div>
+    <div class="card"><h3><label for="lang" style="margin:0;font-size:inherit">${_.language}</label></h3><select id="lang">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" lang="${k}"${l === _ ? ' selected' : ''}>${l.label}</option>`).join('')}</select>
+      <h3 style="margin-top:18px"><label for="theme" style="margin:0;font-size:inherit">${_.theme}</label></h3><select id="theme">${Object.keys(_.themes).map(k => opt(k, _.themes[k], S.theme || 'auto')).join('')}</select></div>
     <div class="card"><h3>${_.dataT}</h3><p>${_.dataP}</p>
     <div class="row"><button class="btn" data-a="backup">${_.backup}</button><button class="btn" data-a="import">${_.importFile}</button></div>
     <p><button class="dan" data-a="wipe">${_.wipe}</button></p></div>
@@ -448,7 +450,7 @@ const ACT = {
   },
   askN: () => { Notification.requestPermission().then(() => { render(); tick(); }); },
   testN: () => { notify(_.testT, _.testB, null); },
-  wipe: () => ask(_.wipeQ, _.wipeP, _.wipe, () => { S = { ...empty(), lang: S.lang, tick: Date.now() }; try { localStorage.removeItem('dosi'); } catch { } save(); sweep(); close(); render(); }, true),
+  wipe: () => ask(_.wipeQ, _.wipeP, _.wipe, () => { S = { ...empty(), lang: S.lang, theme: S.theme, tick: Date.now() }; try { localStorage.removeItem('dosi'); } catch { } save(); sweep(); close(); render(); }, true),
 };
 function forget(i) { for (const k in S.log) if (k.startsWith(i.id + '|')) delete S.log[k]; S.prn = S.prn.filter(p => p.item !== i.id); S.notes = S.notes.filter(n => !n.k.startsWith(i.id + '|') && n.stock !== i.id); }
 
@@ -457,7 +459,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b || busy) return;
   busy = true; try { await ACT[b.dataset.a]?.(b); } finally { busy = false; }
 });
-document.addEventListener('change', e => { if (e.target.id === 'lang') { S.lang = e.target.value; setLang(); save(); render(); $('#lang').focus(); } });
+document.addEventListener('change', e => { if (e.target.id === 'lang') { S.lang = e.target.value; setLang(); save(); render(); $('#lang').focus(); } else if (e.target.id === 'theme') { S.theme = e.target.value; setTheme(); save(); } });
 for (const id of ['cam', 'gal']) $('#' + id).addEventListener('change', async e => {
   const f = e.target.files[0], d = draft; e.target.value = ''; if (!f || !d?.i) return;
   try { const img = await shrink(f), k = C.uid(); if (draft !== d) return; d.fresh[k] = img; d.i.photos.push(k); formI(); } catch { if (draft === d) err(_.photoBad); }
@@ -478,7 +480,7 @@ $('#file').addEventListener('change', async e => {
   try {
     const j = JSON.parse(await f.text());
     if (['careme-backup', 'dosi-backup'].includes(j.type)) {
-      const d = j.data, bring = {}, n = { ...empty(), lang: S.lang, therapies: (d.therapies || []).map(t => cleanT(t, true, j.photos, bring)) };
+      const d = j.data, bring = {}, n = { ...empty(), lang: S.lang, theme: S.theme, therapies: (d.therapies || []).map(t => cleanT(t, true, j.photos, bring)) };
       for (const [k, v] of Object.entries(d.log || {})) if (['taken', 'skipped'].includes(v?.s)) n.log[k] = { s: v.s, ts: Number(v.ts) || null, ...(Number(v.q) > 0 ? { q: Number(v.q), d: Number(v.d) || 0 } : {}) };
       n.prn = (d.prn || []).filter(p => Number(p.ts)).map(p => ({ id: C.uid(), item: String(p.item), ts: Number(p.ts), ...(Number(p.q) > 0 ? { q: Number(p.q), d: Number(p.d) || 0 } : {}) }));
       ask(_.restoreQ, _.restoreP, _.restore, async () => { if (!await store(bring)) return toast(_.photoFail); S = n; save(); sweep(); close(); render(); toast(_.restored); });

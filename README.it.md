@@ -64,9 +64,11 @@ Tocca **Ho ricomprato** per aggiungere una scatola. Anche il file per il calenda
 
 <br clear="right">
 
-### Lingue
+### Lingua e tema
 
 CareMe segue la lingua del browser e, se non è disponibile, usa l'inglese. Puoi cambiarla in **Altro**. Nomi, note e avvisi restano come li hai scritti.
+
+Il tema segue quello del telefono, chiaro o scuro. Per averne sempre uno, sceglilo in **Altro**.
 
 ### Notifiche
 

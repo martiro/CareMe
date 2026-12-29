@@ -37,6 +37,7 @@ const it = {
   stock: 'Scorta (facoltativo)', perBox: u => `Per scatola (${u})`, leftNow: 'Rimaste adesso', leftPh: 'Scatola piena', leadDays: 'Avvisami quanti giorni prima', leadDoses: 'Avvisami quando restano meno di (dosi)', stockHint: "L'app scala la quantità a ogni dose registrata. Per non usarla lascia vuoti i primi due campi.",
   stockLeft: q => `In casa: ${q}.`, stockOut: d => `Senza riacquisto manca la dose del ${d}.`, stockEnough: 'Basta per finire la terapia.', stockMissing: q => `Per finire la terapia mancano ${q}.`, buy: n => `Ricompra ${n}`, bought: 'Ho ricomprato', addStock: 'Aggiungi scorta', boughtQ: u => `Quantità aggiunta (${u})`, stockSaved: 'Scorta aggiornata', eStock: 'Scorta non valida: usa un numero, per esempio 20 o 7,5.', eLead: "L'anticipo deve essere un numero intero da 1 a 90.",
   history: "Novità delle versioni", newVersionN: v => `È disponibile la versione ${v}`,
+  theme: 'Tema', themes: { auto: 'Come il telefono', light: 'Chiaro', dark: 'Scuro' },
 };
 const en = {
   label: 'English', locale: 'en-GB', dec: '.',
@@ -76,6 +77,7 @@ const en = {
   stock: 'Supply (optional)', perBox: u => `Per box (${u})`, leftNow: 'Left now', leftPh: 'Full box', leadDays: 'Days of notice before it runs out', leadDoses: 'Warn me when fewer doses are left than', stockHint: 'The app subtracts the amount each time you record a dose. To turn this off, leave the first two fields empty.',
   stockLeft: q => `At home: ${q}.`, stockOut: d => `Without a refill, you will miss the dose on ${d}.`, stockEnough: 'Enough to finish the therapy.', stockMissing: q => `Still needed to finish the therapy: ${q}.`, buy: n => `Buy more ${n}`, bought: 'I bought more', addStock: 'Add supply', boughtQ: u => `Amount added (${u})`, stockSaved: 'Supply updated', eStock: 'Invalid supply: use a number, for example 20 or 7.5.', eLead: 'The notice must be a whole number from 1 to 90.',
   history: "What's new in each version", newVersionN: v => `Version ${v} is available`,
+  theme: 'Theme', themes: { auto: 'Same as the phone', light: 'Light', dark: 'Dark' },
 };
 const es = {
   label: 'Español', locale: 'es-ES', dec: ',',
@@ -115,5 +117,6 @@ const es = {
   stock: 'Existencias (opcional)', perBox: u => `Por caja (${u})`, leftNow: 'Quedan ahora', leftPh: 'Caja llena', leadDays: 'Días de antelación del aviso', leadDoses: 'Avisarme cuando queden menos de (dosis)', stockHint: 'La aplicación descuenta la cantidad cada vez que registras una dosis. Para no usarlo, deja vacíos los dos primeros campos.',
   stockLeft: q => `En casa: ${q}.`, stockOut: d => `Si no compras más, faltará la dosis del ${d}.`, stockEnough: 'Alcanza para terminar el tratamiento.', stockMissing: q => `Para terminar el tratamiento faltan ${q}.`, buy: n => `Comprar ${n}`, bought: 'Ya he comprado', addStock: 'Añadir existencias', boughtQ: u => `Cantidad añadida (${u})`, stockSaved: 'Existencias actualizadas', eStock: 'Cantidad no válida: usa un número, por ejemplo 20 o 7,5.', eLead: 'La antelación debe ser un número entero de 1 a 90.',
   history: "Novedades de cada versión", newVersionN: v => `Ya está disponible la versión ${v}`,
+  theme: 'Tema', themes: { auto: 'Como el teléfono', light: 'Claro', dark: 'Oscuro' },
 };
 export const LANGS = { it, en, es };

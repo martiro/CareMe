@@ -64,9 +64,11 @@ Tap **I bought more** to add a box. The calendar file also gets a refill event, 
 
 <br clear="right">
 
-### Languages
+### Language and theme
 
 CareMe follows the browser's language and falls back to English. You can change it in **More**. Names, notes and warnings stay as you typed them.
+
+The theme follows the phone, light or dark. To keep one regardless of the phone, choose it in **More**.
 
 ### Notifications
 

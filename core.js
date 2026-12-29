@@ -13,9 +13,9 @@ export function parseQty(v) {
   const n = m ? (+m[1] || 0) + (+m[3] ? m[2] / m[3] : NaN) : s === '' ? NaN : Number(s);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
-export function fmtQty(n) {
+export function fmtQty(n, dec = ',') {
   const i = Math.floor(n), f = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[n - i];
-  return f ? (i || '') + f : String(Math.round(n * 100) / 100).replace('.', ',');
+  return f ? (i || '') + f : String(Math.round(n * 100) / 100).replace('.', dec);
 }
 
 export const itemStart = (t, i) => addDays(t.start, i.offset || 0);
@@ -89,7 +89,8 @@ function fold(l) { // max 75 ottetti per riga
   return out;
 }
 const DOW = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-export function toICS(ts, from) {
+// fmt: { qty(quantità, unità), nOf(n, totale) } nella lingua dell'interfaccia
+export function toICS(ts, from, fmt) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CareMe//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   const loc = (d, tm) => d.replace(/-/g, '') + 'T' + tm.replace(':', '') + '00';
@@ -114,13 +115,13 @@ export function toICS(ts, from) {
       if (p.end && count * p.times.length <= 120) {
         const tot = phaseTotal(p); let k = 0;
         for (let d = p.start; d <= p.end; d = addDays(d, 1)) if (hits(p, d)) p.times.forEach((tm, n) => {
-          k++; if (d >= from) ev(`${i.id}-${d}-${n}`, d, tm, `${nm}: ${fmtQty(p.qty)} ${i.unit} (${k} di ${tot})`, i);
+          k++; if (d >= from) ev(`${i.id}-${d}-${n}`, d, tm, `${nm}: ${fmt.qty(p.qty, i.unit)} (${fmt.nOf(k, tot)})`, i);
         });
         return;
       }
       const rule = (p.freq === 'week' ? 'FREQ=WEEKLY;BYDAY=' + p.week.map(w => DOW[w]).join(',')
         : 'FREQ=DAILY' + (p.freq === 'every' ? ';INTERVAL=' + p.every : '')) + (p.end ? ';COUNT=' + count : '');
-      p.times.forEach((tm, n) => ev(`${i.id}-${pi}-${n}`, first, tm, `${nm}: ${fmtQty(p.qty)} ${i.unit}`, i, rule));
+      p.times.forEach((tm, n) => ev(`${i.id}-${pi}-${n}`, first, tm, `${nm}: ${fmt.qty(p.qty, i.unit)}`, i, rule));
     });
   }
   L.push('END:VCALENDAR');

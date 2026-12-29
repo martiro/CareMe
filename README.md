@@ -2,7 +2,7 @@
 
 A small web app that keeps track of your medication schedule: what to take, how much, when, and how far along you are. It is built for the awkward cases, such as a dose that steps down every few days.
 
-CareMe is an installable PWA with no back end. Everything you enter stays in your browser, on your device. The interface is in Italian.
+CareMe is an installable PWA with no back end. Everything you enter stays in your browser, on your device. The interface is available in English, Italian and Spanish.
 
 <p>
   <img src="docs/screenshots/today.png" width="240" alt="Today view: the day's doses by time, with a counter showing the position in the current phase">
@@ -17,6 +17,16 @@ CareMe is an installable PWA with no back end. Everything you enter stays in you
 ### Today
 
 Shows the day's doses in time order. Tap the circle to record a dose, or skip it. Each dose shows its position in the current phase ("dose 3 of 5, 2 taken"), and the app tells you when the amount changes the next day. Unrecorded doses from the past 14 days are flagged.
+
+### Photos of each medicine
+
+<img src="docs/screenshots/photo.png" width="240" align="right" alt="Enlarged view: name, amount and photos of the box and the tablet">
+
+Add up to three photos per medicine, for example the box and the tablet, so that nobody picks up the wrong one. The first photo appears next to every dose. Tap it for a large view with the name, the amount and all the photos.
+
+You can take a photo or choose an existing one. Photos are resized and re-encoded, which removes metadata such as location, and they are stored only on the device.
+
+<br clear="right">
 
 ### Tapering and flexible schedules
 
@@ -40,29 +50,33 @@ Record a medicine only when you take it. You can set a daily maximum and write y
 
 <br clear="right">
 
+### Languages
+
+CareMe follows the browser's language and falls back to English. You can change it in **More**. Names, notes and warnings stay as you typed them.
+
 ### Reminders and data
 
-<img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="Settings: calendar file, notifications, backup and import">
+<img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="More view: calendar file, notifications, language and data">
 
 - **Calendar file:** exports an `.ics` file with every scheduled dose from today onwards. Your calendar app can then remind you even when CareMe is closed.
 - **In-app notifications:** repeat every 15 minutes, for up to two hours, until you record the dose. They only arrive while the app is open, because there is no server to send them.
-- **Backup:** save and restore all your data, or share a single therapy, as a JSON file.
+- **Backup:** save and restore all your data, or share a single therapy, as a JSON file. Photos are included.
 
 <br clear="right">
 
 ## Getting started
 
 1. Open the published site on your phone and add it to the Home screen.
-2. Create a therapy, or import a therapy file.
-3. In **Altro** (More), create the calendar file and import it into your calendar. Check that the events have an alert at the right time.
+2. Create a therapy, or import a therapy file. Add photos when you edit a medicine.
+3. In **More**, create the calendar file and import it into your calendar. Check that the events have an alert at the right time.
 
 If you change a therapy later, delete the old calendar events and import a new file.
 
 ## Privacy
 
-There is no account, tracking or server-side storage. Data lives in `localStorage`, so it is tied to one browser and one web address, and clearing the browser's data deletes it. Save a backup now and then.
+There is no account, tracking or server-side storage. Data lives in `localStorage` and photos in IndexedDB, so everything is tied to one browser and one web address, and clearing the browser's data deletes it. Save a backup now and then.
 
-Exported files contain health data. `.gitignore` excludes them by name, but check before you commit.
+Exported files contain health data and photos. `.gitignore` excludes them by name, but check before you commit.
 
 ## Development
 
@@ -79,11 +93,15 @@ Then open <http://localhost:8000>.
 | `index.html`, `style.css` | Page shell and styles |
 | `app.js` | Views, forms, storage and notifications |
 | `core.js` | Dates, phases, dose calculation and `.ics` export |
+| `i18n.js` | Interface text in each language |
+| `photos.js` | Photo resizing and storage |
 | `sw.js` | Offline cache and notification actions |
 | `manifest.webmanifest`, `icons/` | Installation metadata and icons |
 | `docs/screenshots/` | Images used in this README |
 
 When the list of app files changes, update `FILES` and the version in `CACHE` in `sw.js`.
+
+To add a language, copy a block in `i18n.js`, translate it and add it to `LANGS`.
 
 ### Deployment
 

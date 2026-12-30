@@ -30,15 +30,27 @@ You can take a photo or choose an existing one. Photos are resized and re-encode
 
 <br clear="right">
 
-### Tapering and flexible schedules
+### Guided tour
 
-<img src="docs/screenshots/editor.png" width="240" align="right" alt="Medicine editor: amount, days, frequency and times for each phase">
+<img src="docs/screenshots/guide.png" width="240" align="right" alt="Guided tour, step 2: how to enter a dose that changes over time">
 
-Each medicine is a sequence of phases. A phase has its own amount (fractions such as `1/2` and `1/4` work), length and times, and repeats:
+The first time you open the app, a short tour shows how to build a therapy, record a dose and get reminders. You can skip it, and see it again from **More**.
 
-- every day
-- every few days
-- on chosen weekdays
+<br clear="right">
+
+### Building a therapy, one question at a time
+
+<img src="docs/screenshots/editor-when.png" width="240" align="right" alt="When step: moments of the day, frequency and a preview of the plan">
+<img src="docs/screenshots/editor.png" width="240" align="right" alt="How much step: a dose that changes over time, with amount and days for each step">
+
+You add each medicine in short steps:
+
+1. **What:** the type, name and strength.
+2. **How much:** always the same dose, or one that changes over time. For a tapering dose, add one step for each amount, with its number of days. Fractions such as `1/2` and `1/4` work.
+3. **When:** breakfast, lunch, dinner, bedtime or any other time; every day, every few days or on chosen weekdays.
+4. **Check and save:** the plan with its real dates and the total amount, to compare with the prescription. Notes, photos and supply are optional.
+
+Amounts and days start empty, so you never confirm a value you did not enter. To edit a medicine, open it and change only the step you need.
 
 In **Therapies**, each phase has its own box with the amount, dates, status and doses. Taken doses show a tick, today's dose is circled, and skipped or unrecorded ones have their own marks. Phases longer than 14 doses show a progress bar instead.
 
@@ -99,7 +111,7 @@ Below the version number, **What's new in each version** opens the full release 
 
 ### Reminders and data
 
-<img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="More view: install button, calendar file and notifications">
+<img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="More view: guide, install button, calendar file and notifications">
 
 - **Calendar file:** exports an `.ics` file with every scheduled dose from today onwards. Your calendar app can then remind you even when CareMe is closed.
 - **Backup:** save and restore all your data, or share a single therapy, as a JSON file. Photos are included.
@@ -109,7 +121,7 @@ Below the version number, **What's new in each version** opens the full release 
 ## Getting started
 
 1. Open the published site on your phone and install it from **More**. On iPhone, do this before you enter data, because the installed app may not see what you entered in Safari.
-2. Create a therapy, or import a therapy file. Add photos when you edit a medicine.
+2. Create a therapy and follow the steps to add each medicine, or import a therapy file.
 3. In **More**, create the calendar file and import it into your calendar. Check that the events have an alert at the right time.
 
 If you change a therapy later, delete the old calendar events and import a new file.

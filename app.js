@@ -89,7 +89,7 @@ function viewOggi() {
   const t = today(), ds = C.dayDoses(S.therapies, day), done = ds.filter(d => S.log[d.key]?.s === 'taken').length;
   if (!S.therapies.length) return `<h1>CareMe</h1><p>${_.intro}</p>
     <div class="card"><h3>${_.startT}</h3><p class="mut">${_.startP}</p>
-    <div class="row"><button class="pri" data-a="newT">${_.newTherapy}</button><button class="btn" data-a="import">${_.importFile}</button></div></div>`;
+    <div class="row"><button class="pri" data-a="newT">${_.newTherapy}</button><button class="btn" data-a="import">${_.importFile}</button></div><p><button class="skip" data-a="tour">${_.tourSee}</button></p></div>`;
   const wd = (parse(day).getDay() + 6) % 7, mon = addDays(day, -wd);
   const ini = initials(), strip = [...Array(7)].map((_, n) => { const d = addDays(mon, n); return `<button data-a="day" data-d="${d}" class="${d === day ? 'sel' : ''} ${d === t ? 'now' : ''}" aria-label="${fd(d)}"${d === day ? ' aria-current="date"' : ''}><small>${ini[n]}</small><b>${+d.slice(8)}</b></button>`; }).join('');
   let old = null, nOld = 0;
@@ -127,15 +127,15 @@ function stockLine(t, i) {
   return `<div class="stk">${s ? `<p class="${s.low ? 'err' : ''}">${h(stockText(i, s))}</p>` : ''}<button class="btn" data-a="restock" data-i="${h(i.id)}">${_.addStock}</button></div>`;
 }
 // Una fase: quantità, date, stato e le sue dosi (pillole fino a 14, poi una barra)
-function phaseHTML(t, i, p, when) {
+function phaseHTML(t, i, p, when, plain) {
   const now = today(), ds = [];
   if (p.end) for (let d = p.start; d <= p.end; d = addDays(d, 1)) ds.push(...C.dosesOn(t, i, d));
-  const marks = ds.map(d => { const s = status(d); return s === 'todo' ? (d.date === now ? 'today' : '') : s; }), count = m => marks.filter(x => x === m).length;
+  const marks = ds.map(d => { if (plain) return ''; const s = status(d); return s === 'todo' ? (d.date === now ? 'today' : '') : s; }), count = m => marks.filter(x => x === m).length;
   const taken = count('taken'), late = count('late'), skipped = count('skipped');
-  const state = p.start > now ? 'next' : p.end && (p.end < now || taken + skipped === ds.length) ? 'done' : 'now';
-  const text = [p.end ? (p.start === p.end ? short(p.start) : _.fromTo(short(p.start), short(p.end))) : _.from(short(p.start)) + _.noEnd, p.end ? _.takenOf(taken, ds.length) : ''].filter(Boolean).join(', ');
+  const state = plain ? '' : p.start > now ? 'next' : p.end && (p.end < now || taken + skipped === ds.length) ? 'done' : 'now';
+  const text = [p.end ? (p.start === p.end ? short(p.start) : _.fromTo(short(p.start), short(p.end))) : _.from(short(p.start)) + _.noEnd, p.end ? (plain ? _.nDoses(ds.length) : _.takenOf(taken, ds.length)) : ''].filter(Boolean).join(', ');
   const pct = n => ds.length ? (n / ds.length * 100).toFixed(1) : 0;
-  return `<div class="fa ${state}"><div class="row sp"><strong class="q">${h(qtyOf(p.qty, i.unit))}</strong><span class="tag ${state}">${h(state === 'done' ? _.phDone : state === 'now' ? _.phNow : _.phFrom(short(p.start)))}</span></div>
+  return `<div class="fa ${state}"><div class="row sp"><strong class="q">${h(qtyOf(p.qty, i.unit))}</strong>${plain ? '' : `<span class="tag ${state}">${h(state === 'done' ? _.phDone : state === 'now' ? _.phNow : _.phFrom(short(p.start)))}</span>`}</div>
     ${when ? `<div class="mut cap">${h(when)}</div>` : ''}<div class="mut">${h(text)}</div>
     ${!ds.length ? '' : ds.length <= 14 ? `<div class="pl" aria-hidden="true">${ds.map((d, n) => pill(d.qty, col(i), 34, marks[n])).join('')}</div>`
       : `<div class="bar" aria-hidden="true"><i style="width:${pct(taken)}%;background:var(--ok)"></i><i style="width:${pct(skipped)}%;background:var(--mut)"></i><i style="width:${pct(late)}%;background:var(--late)"></i></div>`}
@@ -162,6 +162,7 @@ function viewAltro() {
   const p = 'Notification' in window ? Notification.permission : 'no';
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   return `<h1>${_.more}</h1>${storageOk ? '' : `<p class="err">${_.noStorage}</p>`}
+    <div class="card row sp"><div class="grow"><h3>${_.tour}</h3><span class="mut">${_.tourP}</span></div><button class="btn" data-a="tour">${_.tourB}</button></div>
     ${installed() ? '' : `<div class="card"><h3>${_.installT}</h3><p>${_.installP}</p>${self.installPrompt ? `<button class="pri wide" data-a="install">${_.installB}</button>` : ios ? `<p><strong>${_.installIOS}</strong></p>${S.therapies.length ? `<p class="mut">${_.installIOSData}</p>` : ''}` : `<p><strong>${_.installMenu}</strong></p>`}</div>`}
     <div class="card"><h3>${_.icsT}</h3><p>${_.icsP}</p><p class="mut">${_.icsN}</p><button class="pri wide" data-a="ics">${_.icsB}</button></div>
     <div class="card"><h3>${_.notT}</h3><p>${_.notP}</p>
@@ -195,7 +196,7 @@ async function loadNews() {
 const langKey = () => Object.keys(LANGS).find(k => LANGS[k] === _);
 const points = r => { const l = r[langKey()] || r.en; return `<ul>${(Array.isArray(l) ? l : []).map(x => `<li>${h(x)}</li>`).join('')}</ul>`; };
 const release = (r, date) => `<h4>${h(r.version)}${date && DATE.test(r.date) ? ` <span class="mut">${h(fd(r.date, { day: 'numeric', month: 'long', year: 'numeric' }))}</span>` : ''}</h4>${points(r)}`;
-document.addEventListener('toggle', e => { if (e.target.id === 'hist') histOpen = e.target.open; }, true);
+document.addEventListener('toggle', e => { const k = e.target.dataset?.det; if (k && draft) { draft.open ??= new Set(); e.target.open ? draft.open.add(k) : draft.open.delete(k); } if (e.target.id === 'hist') histOpen = e.target.open; }, true);
 
 let reg = null, waiting = null, updating = false, lastCheck = 0;
 addEventListener('installchange', refresh);
@@ -250,37 +251,125 @@ function formT() {
     <label>${_.name}<input data-f="name" value="${h(t.name)}" placeholder="${_.exTherapy}"></label>
     <label>${_.firstDay}<input type="date" data-f="start" value="${h(t.start)}"></label>
     <label>${_.notes}<textarea data-f="notes" rows="2">${h(t.notes)}</textarea></label><p class="err" id="err" role="alert"></p>
-    <div class="foot">${draft.isNew ? '' : `<button class="dan" data-a="delT">${_.del}</button>`}<button class="btn" data-a="close">${_.cancel}</button><button class="pri" data-a="saveT">${_.save}</button></div>`);
+    <div class="foot">${draft.isNew ? '' : `<button class="dan" data-a="delT">${_.del}</button>`}<button class="btn" data-a="close">${_.cancel}</button><button class="pri" data-a="saveT">${draft.isNew ? _.addFirst : _.save}</button></div>`);
 }
-const newPhase = () => ({ qty: 1, days: 5, freq: 'day', every: 2, week: [1], times: ['08:00'] });
-function formI() {
-  const i = draft.i, k = i.kind || 'plan', top = dlg.scrollTop;
-  const doseF = `<label>${_.qty}<input data-f="qty" value="${h(i.qty)}" placeholder="1, 1/2, 15"></label>`;
-  const units = `<label>${_.unit}<select data-f="unit">${UNITS.concat(UNITS.includes(i.unit) ? [] : [i.unit]).map(u => opt(u, unitOf(u), i.unit)).join('')}</select></label>`;
-  open(`<h2 style="margin-top:0">${draft.isNew ? _.add : _.edit}</h2>
-    <label>${_.type}<select data-f="kind" data-r>${opt('plan', _.tPlan, k)}${opt('prn', _.tPrn, k)}${opt('event', _.tEvent, k)}</select></label>
-    <label>${_.name}<input data-f="name" value="${h(i.name)}"></label>
-    ${k === 'event' ? '' : `<div class="g2"><label>${_.strength}<input data-f="strength" value="${h(i.strength)}" placeholder="${_.exStrength}"></label>${units}</div>`}
-    ${k === 'prn' ? `<div class="g2">${doseF}<label>${_.maxPerDay}<input type="number" min="1" data-f="max" value="${h(i.max)}"></label></div><label>${_.warn}<input data-f="warn" value="${h(i.warn)}"></label>`
-      : `<div class="g2"><label>${_.start}<input type="date" data-f="date" value="${h(i.date)}"></label>${k === 'event' ? `<label>${_.time}<input type="time" data-f="time" value="${h(i.time)}"></label>` : ''}</div>`}
-    ${k === 'plan' ? i.phases.map((p, x) => `<div class="phase" data-p="${x}"><div class="row sp"><strong>${i.phases.length > 1 ? _.phase(x + 1) : _.dose}</strong>${i.phases.length > 1 ? `<button class="dan" data-a="delP" data-x="${x}">${_.remove}</button>` : ''}</div>
-      <div class="g2"><label>${_.qty}<input data-f="qty" value="${h(p.qty)}" placeholder="1, 1/2, 1/4"></label><label>${_.days}<input type="number" min="1" data-f="days" value="${h(p.days)}" placeholder="${_.endless}"></label></div>
-      <label>${_.freq}<select data-f="freq" data-r>${opt('day', _.fDay, p.freq)}${opt('every', _.fEvery, p.freq)}${opt('week', _.fWeek, p.freq)}</select></label>
-      ${p.freq === 'every' ? `<label>${_.everyHow}<input type="number" min="2" data-f="every" value="${h(p.every)}"></label>` : ''}
-      ${p.freq === 'week' ? `<div class="wd">${MON.map(w => `<button data-a="wd" data-x="${x}" data-w="${w}" aria-pressed="${p.week.includes(w)}" aria-label="${wday(w, 'long')}">${wday(w, 'narrow').toUpperCase()}</button>`).join('')}</div>` : ''}
-      <label>${_.times}</label><div class="row">${p.times.map((t, n) => `<span class="time"><input type="time" data-f="t${n}" value="${h(t)}" aria-label="${_.timeN(n + 1)}">${p.times.length > 1 ? `<button data-a="delH" data-x="${x}" data-n="${n}" aria-label="${_.removeTime}">×</button>` : ''}</span>`).join('')}<button class="btn" data-a="addH" data-x="${x}">${_.addTime}</button></div></div>`).join('') + `<button class="btn wide" style="margin-top:12px" data-a="addP">${_.addPhase}</button>` : ''}
-    <label>${_.notes}<textarea data-f="notes" rows="2" placeholder="${_.exNotes}">${h(i.notes)}</textarea></label>
-    ${k === 'event' ? '' : `<div class="phase"><strong>${_.stock}</strong><div class="g2"><label>${h(_.perBox(pl(i.unit)))}<input data-f="pack" inputmode="decimal" value="${h(i.pack)}"></label><label>${_.leftNow}<input data-f="left" inputmode="decimal" value="${h(i.left)}" placeholder="${_.leftPh}"></label></div>
-      <label>${k === 'prn' ? _.leadDoses : _.leadDays}<input type="number" min="1" max="90" data-f="lead" value="${h(i.lead)}"></label><p class="mut">${_.stockHint}</p></div>`}
-    ${k === 'event' ? '' : `<label>${_.photos}</label><p class="mut">${_.photoHint}</p>
-    <div class="row">${i.photos.map(id => `<span class="thumb"><img src="${draft.fresh[id] || photos.get(id) || ''}" alt=""><button data-a="delPh" data-id="${h(id)}" aria-label="${_.removePhoto}">×</button></span>`).join('')}</div>
-    ${i.photos.length < 3 ? `<div class="row" style="margin-top:8px"><button class="btn" data-a="cam">${_.takePhoto}</button><button class="btn" data-a="gal">${_.pickPhoto}</button></div>` : ''}`}
-    <label>${_.color}</label><div class="sw">${COL.map((c, n) => `<button data-a="col" data-n="${n}" aria-pressed="${i.color === n}" aria-label="${_.colorN(n + 1)}"><i style="background:${c}"></i></button>`).join('')}</div>
-    <p class="err" id="err" role="alert"></p>
-    <div class="foot">${draft.isNew ? '' : `<button class="dan" data-a="delI">${_.del}</button>`}<button class="btn" data-a="close">${_.cancel}</button><button class="pri" data-a="saveI">${_.save}</button></div>`);
-  dlg.scrollTop = top;
+// Farmaco, a passaggi: una domanda per schermata. Il riepilogo ('sum') è anche il punto di partenza quando si modifica.
+const newPhase = () => ({ qty: '', days: '', endless: false, freq: 'day', every: 2, week: [], times: [] });
+const SLOTS = ['08:00', '13:00', '20:00', '22:00'];
+const stepsOf = k => k === 'event' ? ['what', 'when', 'sum'] : k === 'prn' ? ['what', 'dose', 'sum'] : ['what', 'dose', 'when', 'sum'];
+const phasesOf = d => d.i.phases.map((p, x) => ({ ...p, ...(d.split || !x ? {} : { freq: d.i.phases[0].freq, every: d.i.phases[0].every, week: d.i.phases[0].week, times: d.i.phases[0].times }), days: p.endless ? null : p.days }));
+const kindName = k => ({ plan: _.tPlan, prn: _.tPrn, event: _.tEvent })[k];
+
+const stepBody = {
+  what: d => { const i = d.i, k = i.kind; return `<div role="group">${[['plan', _.tPlan, _.kPlan], ['prn', _.tPrn, _.kPrn], ['event', _.tEvent, _.kEvent]].map(([v, t, p]) => `<button class="opt" id="k-${v}" data-a="kind" data-v="${v}" aria-pressed="${k === v}"><strong>${t}</strong><span>${p}</span></button>`).join('')}</div>
+    <label>${_.name}<input data-f="name" value="${h(i.name)}" autocomplete="off"></label>
+    ${k === 'event' ? '' : `<div class="g2"><label>${_.strength}<input data-f="strength" value="${h(i.strength)}" placeholder="${_.exStrength}" autocomplete="off"></label>
+    <label>${_.unit}<select data-f="unit">${UNITS.concat(UNITS.includes(i.unit) ? [] : [i.unit]).map(u => opt(u, unitOf(u), i.unit)).join('')}</select></label></div>`}`; },
+  dose: d => {
+    const i = d.i, chips = (q, x) => i.unit !== 'compressa' ? '' : `<div class="chips">${['1/4', '1/2', '1', '2'].map(v => `<button id="q-${x}-${v}" data-a="qty" data-x="${x}" data-v="${v}" aria-pressed="${C.parseQty(q) === C.parseQty(v)}">${C.fmtQty(C.parseQty(v))}</button>`).join('')}</div>`;
+    if (i.kind === 'prn') return `<label>${h(_.howMany(pl(i.unit)))}<input data-f="qty" value="${h(i.qty)}" inputmode="text" autocomplete="off"></label>${chips(i.qty, '')}
+      <label>${_.maxPerDay}<input type="number" inputmode="numeric" min="1" data-f="max" value="${h(i.max)}"></label><label>${_.warn}<input data-f="warn" value="${h(i.warn)}"></label>`;
+    const many = i.phases.length > 1, last = i.phases.length - 1;
+    return `<div class="two" role="group"><button class="opt" id="m-0" data-a="vary" data-v="0" aria-pressed="${!many}"><strong>${_.dSame}</strong></button><button class="opt" id="m-1" data-a="vary" data-v="1" aria-pressed="${many}"><strong>${_.dVar}</strong></button></div>
+      ${many ? `<p class="mut">${_.dVarHint}</p>` : ''}
+      ${i.phases.map((p, x) => `<div class="${many ? 'phase' : ''}" data-p="${x}">${many ? `<div class="row sp"><strong class="q">${x + 1}. ${x ? _.then : _.first}</strong>${last > 1 ? `<button class="dan" data-a="delP" data-x="${x}" aria-label="${_.removeStep}">${_.remove}</button>` : ''}</div>` : ''}
+        <div class="g2"><label>${h(_.howMany(pl(i.unit)))}<input data-f="qty" value="${h(p.qty)}" autocomplete="off"></label><label>${_.forDays}<input type="number" inputmode="numeric" min="1" data-f="days" value="${h(p.days)}"${p.endless ? ' disabled' : ''}></label></div>${chips(p.qty, x)}
+        ${x === last ? `<label class="ck"><input type="checkbox" id="endless" data-f="endless" data-r${p.endless ? ' checked' : ''}>${_.noEndCk}</label>` : ''}</div>`).join('')}
+      ${many ? `<button class="btn wide" style="margin-top:12px" data-a="addP">${_.addStep}</button>` : ''}`; },
+  when: d => {
+    const i = d.i;
+    if (i.kind === 'event') return `<div class="g2"><label>${_.startDay}<input type="date" data-f="date" value="${h(i.date)}"></label><label>${_.time}<input type="time" data-f="time" value="${h(i.time)}"></label></div>`;
+    const block = (p, x) => `<div class="${d.split ? 'phase' : ''}" data-p="${x}">${d.split ? `<strong>${x + 1}. ${h(C.parseQty(p.qty) ? qtyOf(C.parseQty(p.qty), i.unit) : '')}</strong>` : ''}
+      <label>${_.whichTimes}</label>${x ? '' : `<p class="mut">${_.timesHint}</p>`}<div class="chips slots">${SLOTS.map((v, n) => `<button id="s-${x}-${n}" data-a="slot" data-x="${x}" data-v="${v}" aria-pressed="${p.times.includes(v)}">${_.slots[n]}<small>${v}</small></button>`).join('')}</div>
+      <div class="row" style="margin-top:8px">${p.times.map((t, n) => `<span class="time"><input type="time" data-f="t${n}" value="${h(t)}" aria-label="${_.timeN(n + 1)}"><button data-a="delH" data-x="${x}" data-n="${n}" aria-label="${_.removeTime}">×</button></span>`).join('')}<button class="btn" data-a="addH" data-x="${x}">${_.addTime}</button></div>
+      <label>${_.freq}<select id="f-${x}" data-f="freq" data-r>${opt('day', _.fDay, p.freq)}${opt('every', _.fEvery, p.freq)}${opt('week', _.fWeek, p.freq)}</select></label>
+      ${p.freq === 'every' ? `<label>${_.everyHow}<input type="number" inputmode="numeric" min="2" data-f="every" value="${h(p.every)}"></label>` : ''}
+      ${p.freq === 'week' ? `<div class="wd">${MON.map(w => `<button id="w-${x}-${w}" data-a="wd" data-x="${x}" data-w="${w}" aria-pressed="${p.week.includes(w)}" aria-label="${wday(w, 'long')}">${wday(w, 'narrow').toUpperCase()}</button>`).join('')}</div>` : ''}</div>`;
+    return `<label>${_.startDay}<input type="date" data-f="date" value="${h(i.date)}"></label>
+      ${(d.split ? i.phases : i.phases.slice(0, 1)).map(block).join('')}
+      ${i.phases.length > 1 ? `<label class="ck"><input type="checkbox" id="split" data-f="split" data-r${d.split ? ' checked' : ''}>${_.split}</label>` : ''}
+      <h3 style="margin-top:20px">${_.preview}</h3><div id="prev">${preview(d)}</div>`; },
+  sum: d => {
+    const i = d.i, k = i.kind, g = ghost(d), qs = k === 'prn' ? C.parseQty(i.qty) : 0;
+    const row = (step, t, v) => `<div class="rev"><div class="grow"><span class="mut">${t}</span><div>${h(v)}</div></div><button class="btn" data-a="goto" data-v="${step}" aria-label="${_.change}: ${t}">${_.change}</button></div>`;
+    const det = (id, t, v, body) => `<details data-det="${id}"${d.open?.has(id) ? ' open' : ''}><summary>${t}${v ? `<span class="mut" style="margin-left:8px">${h(v)}</span>` : ''}</summary>${body}</details>`;
+    return row('what', _.rWhat, `${nameOf(i)}. ${kindName(k)}`)
+      + (k === 'prn' ? row('dose', _.rDose, (qs ? qtyOf(qs, i.unit) : '') + (i.max ? _.maxDay(i.max) : '')) : '')
+      + (k === 'plan' ? row('dose', _.rDose, g ? g.phases.map(p => _.forN(qtyOf(p.qty, i.unit), p.days)).join(_.thenJ.replace(' ', '\n')) : '') : '')
+      + (k === 'event' ? row('when', _.rWhen, `${DATE.test(i.date) ? fd(i.date) : ''}, ${i.time}`) : '')
+      + (k === 'plan' ? row('when', _.rWhen, g ? [...new Set(g.phases.map(p => _.freqTimes(freqOf(p), p.times.join(_.and))))].join('; ') : '') + `<h3 style="margin-top:18px">${_.preview}</h3>${preview(d)}` : '')
+      + `<h3 style="margin-top:22px">${_.optional}</h3>`
+      + det('notes', _.notes, i.notes, `<textarea data-f="notes" rows="2" placeholder="${_.exNotes}" aria-label="${_.notes}">${h(i.notes)}</textarea>`)
+      + (k === 'event' ? '' : det('photos', _.photos, i.photos.length || '', `<p class="mut">${_.photoHint}</p>
+        <div class="row">${i.photos.map(id => `<span class="thumb"><img src="${d.fresh[id] || photos.get(id) || ''}" alt=""><button data-a="delPh" data-id="${h(id)}" aria-label="${_.removePhoto}">×</button></span>`).join('')}</div>
+        ${i.photos.length < 3 ? `<div class="row" style="margin-top:8px"><button class="btn" data-a="cam">${_.takePhoto}</button><button class="btn" data-a="gal">${_.pickPhoto}</button></div>` : ''}`)
+      + det('stock', _.stock.replace(/ \(.*\)/, ''), i.left !== '' ? i.left + ' ' + pl(i.unit) : '', `<div class="g2"><label>${h(_.perBox(pl(i.unit)))}<input data-f="pack" inputmode="decimal" value="${h(i.pack)}"></label><label>${_.leftNow}<input data-f="left" inputmode="decimal" value="${h(i.left)}" placeholder="${_.leftPh}"></label></div>
+        <label>${k === 'prn' ? _.leadDoses : _.leadDays}<input type="number" min="1" max="90" data-f="lead" value="${h(i.lead)}"></label><p class="mut">${_.stockHint}</p>`))
+      + det('color', _.color, '', `<div class="sw">${COL.map((c, n) => `<button id="c-${n}" data-a="col" data-n="${n}" aria-pressed="${i.color === n}" aria-label="${_.colorN(n + 1)}"><i style="background:${c}"></i></button>`).join('')}</div>`); },
+};
+// Elemento valido ricavato dalla bozza, per l'anteprima; null se manca ancora qualcosa
+function ghost(d) {
+  try {
+    if (!DATE.test(d.i.date)) return null; const ps = phasesOf(d); if (ps.some((p, x) => !d.i.phases[x].endless && !p.days)) return null;
+    return clean({ ...d.i, id: 'bozza', kind: 'plan', name: d.i.name || '-', photos: [], stock: null, pack: null, lead: null, phases: ps });
+  } catch { return null; }
 }
-const err = m => { $('#err').textContent = m; $('#err').scrollIntoView({ block: 'center' }); };
+function preview(d) {
+  const i = ghost(d); if (!i) return `<p class="mut">${_.previewWait}</p>`;
+  const t = { start: d.i.date }, sp = C.phaseSpans(t, i), when = p => _.freqTimes(freqOf(p), p.times.join(_.and)), same = sp.every(p => when(p) === when(sp[0]));
+  const tot = sp.every(p => p.end) ? round4(sp.reduce((a, p) => a + C.phaseTotal(p) * p.qty, 0)) : 0;
+  return (same ? `<p class="mut cap">${h(when(sp[0]))}</p>` : '') + sp.map(p => phaseHTML(t, i, p, same ? '' : when(p), true)).join('') + (tot ? `<p><strong>${h(_.totalQty(qtyOf(tot, i.unit)))}</strong></p>` : '');
+}
+// Controlli del singolo passaggio: lancia il messaggio da mostrare
+function checkStep(step, d) {
+  const i = d.i, no = m => { throw new Error(m); };
+  if (step === 'what' && !i.name.trim()) no(_.eName);
+  if (step === 'dose' && i.kind === 'prn') { if (!C.parseQty(i.qty)) no(_.eQtyNeed); if (i.max && !int(i.max, 1, 99)) no(_.eMax); }
+  if (step === 'dose' && i.kind === 'plan') i.phases.forEach((p, x) => {
+    if (!C.parseQty(p.qty)) no(_.eQtyNeed);
+    if (x === i.phases.length - 1 && p.endless) return;
+    if (!p.days) no(i.phases.length > 1 ? _.eDaysStep : _.eDaysNeed); if (!int(p.days, 1, 3650)) no(_.eDays);
+  });
+  if (step === 'when') {
+    if (!DATE.test(i.date)) no(_.eDate);
+    if (i.kind === 'event') { if (!TIME.test(i.time)) no(_.eTime); return; }
+    phasesOf(d).forEach(p => { if (!p.times.length) no(_.eTimeNeed); if (!p.times.every(t => TIME.test(t))) no(_.eTimes); if (p.freq === 'week' && !p.week.length) no(_.eWeek); if (p.freq === 'every' && !int(p.every, 1, 365)) no(_.eEvery); });
+  }
+}
+function formI(moved) {
+  const d = draft, steps = stepsOf(d.i.kind), n = steps.indexOf(d.step), top = dlg.scrollTop, act = document.activeElement?.id;
+  const title = { what: _.wWhat, dose: _.wDose, when: d.i.kind === 'event' ? _.wWhenEvent : _.wWhen, sum: _.wSum }[d.step], sum = d.step === 'sum';
+  open(`${d.isNew && !d.review ? `<div class="mut">${_.stepOf(n + 1, steps.length)}</div><div class="prog" aria-hidden="true">${steps.map((x, k) => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+    <h2 class="big" id="wt" tabindex="-1">${sum && !d.isNew ? h(nameOf(d.i)) : title}</h2>${stepBody[d.step](d)}
+    <div class="foot stick"><p class="err" id="err" role="alert"></p>${sum && !d.isNew ? `<button class="dan" data-a="delI">${_.del}</button>` : ''}<span class="grow"></span>
+    ${sum || !n || d.review ? `<button class="btn" data-a="close">${_.cancel}</button>` : `<button class="btn" data-a="back">${_.back}</button>`}
+    <button class="pri" data-a="${sum ? 'saveI' : 'next'}">${sum ? _.save : d.review ? _.ok : _.next}</button></div>`);
+  if (moved) { dlg.scrollTop = 0; $('#wt').focus({ preventScroll: true }); } else { dlg.scrollTop = top; if (act) document.getElementById(act)?.focus({ preventScroll: true }); }
+}
+
+// ---------- Guida ----------
+// Le illustrazioni sono le schermate vere, compilate con un esempio e non toccabili
+let tourN = 0;
+function tourArt(n) {
+  const ph = (qty, days) => ({ ...newPhase(), qty, days, times: ['13:00'] });
+  const d = { fresh: {}, i: { kind: 'plan', name: _.exMed, strength: '', unit: 'compressa', color: 0, photos: [], date: today(), phases: [ph('1', 5), ph('1/2', 5)] } };
+  if (n === 1) return stepBody.what(d);
+  if (n === 2) return stepBody.dose(d);
+  if (n === 3) return `<div class="chips slots">${SLOTS.map((v, k) => `<button aria-pressed="${k === 1}">${_.slots[k]}<small>${v}</small></button>`).join('')}</div>${preview(d)}`;
+  if (n === 4) { const i = { ...ghost(d), id: 'guida' }, t = { start: today() }; i.phases.forEach(p => { p.times = ['23:59']; }); return doseHTML(C.dosesOn(t, i, today())[0]); }
+  if (n === 5) return `<div class="card" style="background:var(--bg)"><h3>${_.icsT}</h3><span class="btn wide fake">${_.icsB}</span></div>`;
+  if (n === 6) return `<div class="card" style="background:var(--bg)"><div class="row"><span class="btn fake">${_.takePhoto}</span><span class="btn fake">${_.addStock}</span><span class="btn fake">${_.backup}</span></div></div>`;
+  return `<img src="icons/icon-192.png" alt="" width="120" height="120" style="display:block;margin:20px auto;border-radius:28px">`;
+}
+function showTour(moved) {
+  const [t, p] = _.tours[tourN], last = tourN === _.tours.length - 1;
+  open(`<div data-tour><div class="prog" aria-hidden="true">${_.tours.map((x, k) => `<i class="${k <= tourN ? 'on' : ''}"></i>`).join('')}</div>
+    <h2 class="big" id="wt" tabindex="-1">${t}</h2><p>${p}</p><div class="art" inert aria-hidden="true">${tourArt(tourN).replace(/ id="[^"]*"/g, '')}</div>
+    <div class="foot stick">${last ? '' : `<button class="btn" data-a="close">${_.tourSkip}</button>`}<span class="grow"></span>${tourN ? `<button class="btn" data-a="tourGo" data-n="-1">${_.back}</button>` : ''}
+    ${last ? `<button class="pri" data-a="${S.therapies.length ? 'close' : 'newT'}">${S.therapies.length ? _.close : _.tourStart}</button>` : `<button class="pri" data-a="tourGo" data-n="1">${_.next}</button>`}</div></div>`);
+  dlg.scrollTop = 0; $('#wt').focus({ preventScroll: true });
+}
+const err = m => { $('#err').textContent = m; if (!$('#err').closest('.stick')) $('#err').scrollIntoView({ block: 'center' }); };
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-\d\d-\d\d$/;
 const int = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
 
@@ -381,30 +470,48 @@ const ACT = {
   saveT: () => {
     const t = draft.t; if (!t.name.trim()) return err(_.eName); if (!DATE.test(t.start)) return err(_.eFirst);
     const n = S.therapies.findIndex(x => x.id === t.id); n < 0 ? S.therapies.push(t) : S.therapies[n] = t;
-    save(); close(); tab = 'ter'; render();
+    const first = draft.isNew; save(); tab = 'ter'; if (first) { render(); return ACT.newI({ dataset: { t: t.id } }); } close(); render();
   },
   delT: () => { const t = draft.t; ask(_.delTherapyQ, _.delP(t.name), _.del, () => { t.items.forEach(forget); S.therapies = S.therapies.filter(x => x.id !== t.id); save(); sweep(); close(); render(); }, true); },
-  newI: b => { const t = T(b.dataset.t); draft = { isNew: true, tid: t.id, fresh: {}, i: { photos: [], pack: '', left: '', lead: 5, id: C.uid(), kind: 'plan', name: '', strength: '', unit: 'compressa', qty: 1, max: '', warn: '', time: '09:00', notes: '', date: t.start, color: t.items.length % COL.length, phases: [newPhase()] } }; formI(); },
+  newI: b => { const t = T(b.dataset.t); draft = { isNew: true, step: 'what', tid: t.id, fresh: {}, i: { photos: [], pack: '', left: '', lead: '', id: C.uid(), kind: 'plan', name: '', strength: '', unit: 'compressa', qty: '', max: '', warn: '', time: '', notes: '', date: t.start, color: t.items.length % COL.length, phases: [newPhase()] } }; formI(true); },
   editI: b => { const t = T(b.dataset.t), i = structuredClone(t.items.find(i => i.id === b.dataset.i)); const fq = q => ({ 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' })[q] || String(q ?? 1).replace('.', _.dec);
-    draft = { tid: t.id, fresh: {}, orig: i.stock, i: { photos: [], strength: '', unit: 'compressa', lead: i.kind === 'prn' ? 3 : 5, max: '', warn: '', time: '09:00', ...i, qty: fq(i.qty), pack: i.pack ? fq(i.pack) : '', left: i.stock ? fq(i.stock.n) : '', kind: i.kind || 'plan', date: C.itemStart(t, i), phases: (i.phases || [newPhase()]).map(p => ({ ...newPhase(), ...p, qty: fq(p.qty) })) } }; formI(); },
-  addP: () => { const l = draft.i.phases.at(-1); if (!l.days) return err(_.ePrev); draft.i.phases.push({ ...structuredClone(l), qty: '' }); formI(); },
+    draft = { step: 'sum', review: true, tid: t.id, fresh: {}, orig: i.stock, i: { photos: [], strength: '', unit: 'compressa', lead: i.kind === 'prn' ? 3 : 5, max: '', warn: '', time: '09:00', ...i, qty: fq(i.qty), pack: i.pack ? fq(i.pack) : '', left: i.stock ? fq(i.stock.n) : '', kind: i.kind || 'plan', date: C.itemStart(t, i), phases: (i.phases || [newPhase()]).map(p => ({ ...newPhase(), ...p, qty: fq(p.qty), days: p.days || '', endless: !!i.phases && !p.days })) } };
+    const sg = p => JSON.stringify([p.freq, p.freq === 'every' && p.every, p.freq === 'week' && p.week, p.times]); draft.split = draft.i.phases.some(p => sg(p) !== sg(draft.i.phases[0])); if (i.kind) draft.i.qty = fq(i.qty); formI(true); },
+  // La nuova dose e la sua durata restano vuote: vanno copiate dalla ricetta, non proposte dall'app
+  addP: () => { const l = draft.i.phases.at(-1); l.endless = false; draft.i.phases.push({ ...structuredClone(l), qty: '', days: '' }); formI(); },
+  vary: b => { const p = draft.i.phases; if (b.dataset.v === '1') { if (p.length < 2) return ACT.addP(); } else { p.length = 1; draft.split = false; } formI(); },
+  kind: b => { draft.i.kind = b.dataset.v; formI(); },
+  qty: b => { const o = b.dataset.x === '' ? draft.i : draft.i.phases[+b.dataset.x]; o.qty = b.dataset.v; formI(); },
+  slot: b => { const p = draft.i.phases[+b.dataset.x], v = b.dataset.v; p.times = p.times.includes(v) ? p.times.filter(t => t !== v) : [...p.times, v].sort(); formI(); },
+  goto: b => { draft.step = b.dataset.v; draft.review = true; formI(true); },
+  back: () => { const st = stepsOf(draft.i.kind); draft.step = st[st.indexOf(draft.step) - 1]; formI(true); },
+  next: () => {
+    const d = draft, st = stepsOf(d.i.kind); try { checkStep(d.step, d); } catch (e) { return err(e.message); }
+    // In revisione si torna al riepilogo, ma solo se gli altri passaggi sono completi (per esempio dopo un cambio di tipo)
+    d.step = d.review ? st.find(x => { try { checkStep(x, d); } catch { return true; } }) || 'sum' : st[st.indexOf(d.step) + 1]; formI(true);
+  },
+  tour: () => { tourN = 0; showTour(); }, tourGo: b => { tourN += +b.dataset.n; showTour(); },
   delP: b => { draft.i.phases.splice(+b.dataset.x, 1); formI(); },
-  addH: b => { draft.i.phases[+b.dataset.x].times.push('20:00'); formI(); },
+  addH: b => { draft.i.phases[+b.dataset.x].times.push(''); formI(); },
   delH: b => { draft.i.phases[+b.dataset.x].times.splice(+b.dataset.n, 1); formI(); },
   wd: b => { const p = draft.i.phases[+b.dataset.x], w = +b.dataset.w; p.week = p.week.includes(w) ? p.week.filter(x => x !== w) : [...p.week, w]; formI(); },
   col: b => { draft.i.color = +b.dataset.n; formI(); },
   saveI: async () => {
-    const t = T(draft.tid); try {
+    const t = T(draft.tid), isNew = draft.isNew; try {
+      for (const x of stepsOf(draft.i.kind)) checkStep(x, draft);
       if (draft.i.kind !== 'prn' && !DATE.test(draft.i.date)) throw new Error(_.eDate);
       // «Rimaste» vuoto = scatola piena; se il numero non è cambiato si tiene il conteggio in corso
       const x = String(draft.i.left).trim(), was = draft.orig, same = was && x === String(({ 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' })[was.n] || was.n).replace('.', _.dec);
       const n0 = x === '' ? C.parseQty(draft.i.pack) : /^0+([.,]0+)?$/.test(x) ? 0 : C.parseQty(x);
       if (x !== '' && n0 === null) throw new Error(_.eStock);
       const stock = same ? was : n0 === null ? null : { n: n0, ts: Date.now(), w: false };
-      const o = clean({ ...draft.i, stock, offset: draft.i.kind === 'prn' ? 0 : C.diffDays(t.start, draft.i.date) });
+      const o = clean({ ...draft.i, phases: phasesOf(draft), stock, offset: draft.i.kind === 'prn' ? 0 : C.diffDays(t.start, draft.i.date) });
       if (!await store(Object.fromEntries(o.photos.filter(id => draft.fresh[id]).map(id => [id, draft.fresh[id]])))) throw new Error(_.photoFail);
       const n = t.items.findIndex(x => x.id === o.id); n < 0 ? t.items.push(o) : t.items[n] = o;
-      checkStock(); save(); sweep(); close(); render();
+      checkStock(); save(); sweep(); tab = 'ter';
+      if (!isNew) { close(); render(); return; }
+      draft = null; render();
+      open(`<h2 class="big">${h(_.addedT(o.name))}</h2><p>${_.addedP}</p><div class="foot"><button class="btn" data-a="newI" data-t="${h(t.id)}">${_.addAnother}</button><button class="pri" data-a="close">${_.finished}</button></div>`);
     } catch (e) { err(e.message); }
   },
   cam: () => $('#cam').click(), gal: () => $('#gal').click(),
@@ -465,7 +572,7 @@ const ACT = {
   },
   askN: () => { Notification.requestPermission().then(() => { render(); tick(); }); },
   testN: () => { notify(_.testT, _.testB, null); },
-  wipe: () => ask(_.wipeQ, _.wipeP, _.wipe, () => { S = { ...empty(), lang: S.lang, theme: S.theme, tick: Date.now() }; try { localStorage.removeItem('dosi'); } catch { } save(); sweep(); close(); render(); }, true),
+  wipe: () => ask(_.wipeQ, _.wipeP, _.wipe, () => { S = { ...empty(), lang: S.lang, theme: S.theme, tour: true, tick: Date.now() }; try { localStorage.removeItem('dosi'); } catch { } save(); sweep(); close(); render(); }, true),
 };
 function forget(i) { for (const k in S.log) if (k.startsWith(i.id + '|')) delete S.log[k]; S.prn = S.prn.filter(p => p.item !== i.id); S.notes = S.notes.filter(n => !n.k.startsWith(i.id + '|') && n.stock !== i.id); }
 
@@ -487,15 +594,19 @@ dlg.addEventListener('close', () => {
 dlg.addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f || !draft) return;
   const px = e.target.closest('[data-p]'), o = px ? draft.i.phases[+px.dataset.p] : draft.i || draft.t;
-  if (px && /^t\d+$/.test(f)) o.times[+f.slice(1)] = e.target.value; else o[f] = e.target.value;
-  if ('r' in e.target.dataset) formI();
+  const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (f === 'split') { if (v) draft.i.phases.forEach((p, x) => { if (x) { const a = draft.i.phases[0]; Object.assign(p, { freq: a.freq, every: a.every, week: [...a.week], times: [...a.times] }); } }); draft.split = v; }
+  else if (px && /^t\d+$/.test(f)) o.times[+f.slice(1)] = v; else o[f] = v;
+  if ('r' in e.target.dataset) return formI();
+  if (f === 'qty') { const b = (px || dlg).querySelectorAll('[data-a=qty]'); b.forEach(x => x.setAttribute('aria-pressed', C.parseQty(v) === C.parseQty(x.dataset.v))); }
+  const pv = $('#prev'); if (pv) pv.innerHTML = preview(draft); const er = $('#err'); if (er) er.textContent = '';
 });
 $('#file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const j = JSON.parse(await f.text());
     if (['careme-backup', 'dosi-backup'].includes(j.type)) {
-      const d = j.data, bring = {}, n = { ...empty(), lang: S.lang, theme: S.theme, therapies: (d.therapies || []).map(t => cleanT(t, true, j.photos, bring)) };
+      const d = j.data, bring = {}, n = { ...empty(), lang: S.lang, theme: S.theme, tour: true, therapies: (d.therapies || []).map(t => cleanT(t, true, j.photos, bring)) };
       for (const [k, v] of Object.entries(d.log || {})) if (['taken', 'skipped'].includes(v?.s)) n.log[k] = { s: v.s, ts: Number(v.ts) || null, ...(Number(v.q) > 0 ? { q: Number(v.q), d: Number(v.d) || 0 } : {}) };
       n.prn = (d.prn || []).filter(p => Number(p.ts)).map(p => ({ id: C.uid(), item: String(p.item), ts: Number(p.ts), ...(Number(p.q) > 0 ? { q: Number(p.q), d: Number(p.d) || 0 } : {}) }));
       ask(_.restoreQ, _.restoreP, _.restore, async () => { if (!await store(bring)) return toast(_.photoFail); S = n; save(); sweep(); close(); render(); toast(_.restored); });
@@ -606,5 +717,7 @@ loadPhotos().then(() => { if (photos.size && !dlg.open) render(); }).catch(() =>
 const q = new URLSearchParams(location.search);
 if (q.has('dose')) { fromNotif({ action: q.get('azione'), key: q.get('dose') }); history.replaceState(null, '', './'); }
 tick(); setInterval(tick, 2e4);
+// Al primo avvio, una volta sola. Chi ha già delle terapie la trova in Altro.
+if (!S.tour) { S.tour = true; save(); if (!S.therapies.length && !dlg.open) ACT.tour(); }
 setInterval(() => { if (!dlg.open && !document.hidden && tab === 'oggi') render(); }, 6e4);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (!dlg.open) render(); if (reg && Date.now() - lastCheck > 6 * 36e5) { lastCheck = Date.now(); reg.update().catch(() => {}); } } });

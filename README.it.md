@@ -30,15 +30,27 @@ Puoi scattare una foto o sceglierne una esistente. Le foto vengono ridimensionat
 
 <br clear="right">
 
-### Dosi a scalare e programmi flessibili
+### Guida iniziale
 
-<img src="docs/screenshots/editor.png" width="240" align="right" alt="Modifica di un farmaco: quantità, giorni, frequenza e orari di ogni fase">
+<img src="docs/screenshots/guide.png" width="240" align="right" alt="Guida, punto 2: come inserire una dose che cambia nel tempo">
 
-Ogni farmaco è una sequenza di fasi. Una fase ha la sua quantità (vanno bene anche frazioni come `1/2` e `1/4`), la sua durata e i suoi orari, e si ripete:
+Alla prima apertura una breve guida mostra come costruire una terapia, registrare una dose e ricevere i promemoria. Puoi saltarla e rivederla da **Altro**.
 
-- ogni giorno
-- ogni tot giorni
-- in certi giorni della settimana
+<br clear="right">
+
+### Costruire una terapia, una domanda alla volta
+
+<img src="docs/screenshots/editor-when.png" width="240" align="right" alt="Passaggio Quando: momenti della giornata, frequenza e anteprima del piano">
+<img src="docs/screenshots/editor.png" width="240" align="right" alt="Passaggio Quanto: una dose che cambia nel tempo, con quantità e giorni di ogni passaggio">
+
+Ogni farmaco si aggiunge in pochi passaggi:
+
+1. **Che cosa:** tipo, nome e dosaggio.
+2. **Quanto:** sempre la stessa dose, oppure una dose che cambia nel tempo. Per una dose a scalare aggiungi un passaggio per ogni quantità, con i suoi giorni. Vanno bene anche frazioni come `1/2` e `1/4`.
+3. **Quando:** colazione, pranzo, cena, prima di dormire o un altro orario; ogni giorno, ogni tot giorni o in certi giorni della settimana.
+4. **Controlla e salva:** il piano con le date vere e la quantità totale, da confrontare con la ricetta. Note, foto e scorta sono facoltative.
+
+Quantità e giorni partono vuoti, così non confermi mai un valore che non hai scritto. Per modificare un farmaco, aprilo e cambia solo il passaggio che ti serve.
 
 In **Terapie** ogni fase ha il suo riquadro, con quantità, date, stato e dosi. Le dosi prese hanno una spunta, quella di oggi è cerchiata, e quelle saltate o non registrate hanno un segno proprio. Le fasi con più di 14 dosi mostrano invece una barra di avanzamento.
 
@@ -99,7 +111,7 @@ Sotto il numero di versione, **Novità delle versioni** apre l'elenco completo d
 
 ### Promemoria e dati
 
-<img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="Vista Altro: pulsante di installazione, file per il calendario e notifiche">
+<img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="Vista Altro: guida, pulsante di installazione, file per il calendario e notifiche">
 
 - **File per il calendario:** esporta un file `.ics` con tutte le dosi in programma da oggi in poi. Il calendario del telefono può così avvisarti anche quando CareMe è chiusa.
 - **Copia dei dati:** salva e ripristina tutti i dati, oppure condividi una sola terapia, in un file JSON. Le foto sono incluse.
@@ -109,7 +121,7 @@ Sotto il numero di versione, **Novità delle versioni** apre l'elenco completo d
 ## Per iniziare
 
 1. Apri il sito pubblicato dal telefono e installa l'app da **Altro**. Su iPhone fallo prima di inserire i dati, perché l'app installata può non vedere quelli inseriti in Safari.
-2. Crea una terapia oppure importa un file. Le foto si aggiungono modificando un farmaco.
+2. Crea una terapia e segui i passaggi per aggiungere ogni farmaco, oppure importa un file.
 3. In **Altro** crea il file per il calendario e importalo nel tuo calendario. Controlla che gli eventi abbiano l'avviso all'ora giusta.
 
 Se poi cambi la terapia, elimina i vecchi eventi dal calendario e importa un nuovo file.

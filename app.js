@@ -10,7 +10,7 @@ const col = i => COL[i.color] || COL[0];
 const today = () => iso(new Date());
 
 // ---------- Stato ----------
-const KEY = 'careme';
+const KEY = 'careme'; // nome precedente dell'app: non cambiarlo, o chi l'ha installata perde i dati
 const empty = () => ({ v: 1, therapies: [], log: {}, prn: [], notified: {}, notes: [], tick: 0 });
 let S = empty(), storageOk = true;
 try { S = { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('dosi') /* nome precedente */ || '{}') }; } catch { storageOk = false; }
@@ -87,7 +87,7 @@ const prnToday = (i, date) => S.prn.filter(p => p.item === i.id && iso(new Date(
 
 function viewOggi() {
   const t = today(), ds = C.dayDoses(S.therapies, day), done = ds.filter(d => S.log[d.key]?.s === 'taken').length;
-  if (!S.therapies.length) return `<h1>CareMe</h1><p>${_.intro}</p>
+  if (!S.therapies.length) return `<h1>CureMe</h1><p>${_.intro}</p>
     <div class="card"><h3>${_.startT}</h3><p class="mut">${_.startP}</p>
     <div class="row"><button class="pri" data-a="newT">${_.newTherapy}</button><button class="btn" data-a="import">${_.importFile}</button></div><p><button class="skip" data-a="tour">${_.tourSee}</button></p></div>`;
   const wd = (parse(day).getDay() + 6) % 7, mon = addDays(day, -wd);
@@ -538,8 +538,8 @@ const ACT = {
   clearN: () => { S.notes = []; save(); render(); },
   takeC: b => { mark(b.dataset.k, 'taken'); close(); },
   delI: () => { const { i, tid } = draft; ask(_.delQ, _.delP(i.name), _.del, () => { const t = T(tid); t.items = t.items.filter(x => x.id !== i.id); forget(i); save(); sweep(); close(); render(); }, true); },
-  expT: b => { const t = T(b.dataset.t); download(`careme-therapy-${t.name.replace(/[^\p{L}\d]+/gu, '-')}.json`, JSON.stringify({ type: 'careme-terapia', therapy: t, photos: photosOf([t]) }, null, 1), 'application/json'); },
-  backup: () => download(`careme-backup-${today()}.json`, JSON.stringify({ type: 'careme-backup', data: S, photos: photosOf(S.therapies) }), 'application/json'),
+  expT: b => { const t = T(b.dataset.t); download(`cureme-therapy-${t.name.replace(/[^\p{L}\d]+/gu, '-')}.json`, JSON.stringify({ type: 'careme-terapia', therapy: t, photos: photosOf([t]) }, null, 1), 'application/json'); },
+  backup: () => download(`cureme-backup-${today()}.json`, JSON.stringify({ type: 'careme-backup', data: S, photos: photosOf(S.therapies) }), 'application/json'),
   install: async () => {
     const p = self.installPrompt; if (!p) return;
     self.installPrompt = null; p.prompt(); p.userChoice.finally(refresh); // la proposta vale una volta sola
@@ -568,7 +568,7 @@ const ACT = {
       const d = addDays(s.out, -i.lead); return { id: i.id + '-stock', date: d < t1 ? t1 : d, time: '09:00', title: _.buy(nameOf(i)) };
     });
     const x = C.toICS(S.therapies, today(), { qty: qtyOf, nOf: _.nOf }, buy); if (!x.includes('BEGIN:VEVENT')) return toast(_.icsNone);
-    download('careme-reminders.ics', x, 'text/calendar');
+    download('cureme-reminders.ics', x, 'text/calendar');
   },
   askN: () => { Notification.requestPermission().then(() => { render(); tick(); }); },
   testN: () => { notify(_.testT, _.testB, null); },

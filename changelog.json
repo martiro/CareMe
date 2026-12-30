@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.9.0", "date": "2026-12-30",
+    "it": ["L'app cambia nome: da CareMe a CureMe. I tuoi dati restano al loro posto."],
+    "en": ["The app has a new name: CareMe is now CureMe. Your data stays in place."],
+    "es": ["La aplicación cambia de nombre: de CareMe a CureMe. Tus datos se conservan."]
+  },
+  {
     "version": "1.8.0", "date": "2026-12-30",
     "it": ["Aggiungere un farmaco è più semplice: una domanda alla volta, con l'anteprima del piano.", "Guida iniziale, che puoi rivedere quando vuoi da Altro."],
     "en": ["Adding a medicine is simpler: one question at a time, with a preview of the plan.", "Guided tour at the start, which you can see again from More."],

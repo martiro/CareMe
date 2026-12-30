@@ -103,7 +103,7 @@ function fold(l) { // max 75 ottetti per riga
 const DOW = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 // fmt: { qty(quantità, unità), nOf(n, totale) } nella lingua dell'interfaccia
 export function toICS(ts, from, fmt, extra = []) {
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CareMe//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CureMe//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   const loc = (d, tm) => d.replace(/-/g, '') + 'T' + tm.replace(':', '') + '00';
   const ev = (id, date, time, title, i, rule) => {

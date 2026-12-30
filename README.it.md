@@ -1,10 +1,10 @@
-# CareMe
+# CureMe
 
 [English](README.md) | **Italiano**
 
 Una piccola web app che tiene il conto delle tue terapie: cosa prendere, quanto, quando e a che punto sei. È pensata per i casi scomodi, come una dose che cala ogni pochi giorni.
 
-CareMe è una PWA installabile, senza back-end. Tutto ciò che inserisci resta nel tuo browser, sul tuo dispositivo. L'interfaccia è disponibile in italiano, inglese e spagnolo.
+CureMe è una PWA installabile, senza back-end. Tutto ciò che inserisci resta nel tuo browser, sul tuo dispositivo. L'interfaccia è disponibile in italiano, inglese e spagnolo.
 
 <p>
   <img src="docs/screenshots/today.png" width="240" alt="Vista Oggi: le dosi del giorno in ordine di orario, con la posizione nella fase in corso">
@@ -70,7 +70,7 @@ Registri il farmaco solo quando lo prendi. Puoi impostare un massimo giornaliero
 
 <img src="docs/screenshots/refill.png" width="240" align="right" alt="Vista Oggi con l'avviso di riacquisto: compresse rimaste, prima dose scoperta e quante ne mancano per finire">
 
-Se vuoi, indica quante compresse, capsule o gocce contiene una scatola e quante ne restano. CareMe scala la quantità esatta a ogni dose registrata, comprese metà e quarti.
+Se vuoi, indica quante compresse, capsule o gocce contiene una scatola e quante ne restano. CureMe scala la quantità esatta a ogni dose registrata, comprese metà e quarti.
 
 L'app guarda avanti nel programma, cambi di fase inclusi, e avvisa prima che la scorta finisca. L'anticipo lo scegli tu: di partenza è di cinque giorni. Se quello che hai basta per finire la terapia, non c'è nessun avviso. I farmaci solo se serve non hanno un programma, quindi l'avviso arriva quando restano poche dosi.
 
@@ -80,7 +80,7 @@ Tocca **Ho ricomprato** per aggiungere una scatola. Anche il file per il calenda
 
 ### Lingua e tema
 
-CareMe segue la lingua del browser e, se non è disponibile, usa l'inglese. Puoi cambiarla in **Altro**. Nomi, note e avvisi restano come li hai scritti.
+CureMe segue la lingua del browser e, se non è disponibile, usa l'inglese. Puoi cambiarla in **Altro**. Nomi, note e avvisi restano come li hai scritti.
 
 Il tema segue quello del telefono, chiaro o scuro. Per averne sempre uno, sceglilo in **Altro**.
 
@@ -103,7 +103,7 @@ Ad app chiusa non può arrivare nessun avviso, perché non c'è un server che in
 
 In **Altro** c'è il pulsante per installare l'app. Se il browser non lo permette, come su iPhone, trovi i passaggi da fare a mano.
 
-Il numero di versione è in fondo ad **Altro**, accanto al pulsante **Verifica aggiornamenti**. CareMe controlla anche da sola all'avvio e quando ci torni dopo sei ore. L'avviso riassume cosa cambia, comprese le versioni che hai saltato. Una nuova versione si attiva solo quando tocchi **Aggiorna**, e i tuoi dati restano al loro posto.
+Il numero di versione è in fondo ad **Altro**, accanto al pulsante **Verifica aggiornamenti**. CureMe controlla anche da sola all'avvio e quando ci torni dopo sei ore. L'avviso riassume cosa cambia, comprese le versioni che hai saltato. Una nuova versione si attiva solo quando tocchi **Aggiorna**, e i tuoi dati restano al loro posto.
 
 Sotto il numero di versione, **Novità delle versioni** apre l'elenco completo dei rilasci.
 
@@ -113,7 +113,7 @@ Sotto il numero di versione, **Novità delle versioni** apre l'elenco completo d
 
 <img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="Vista Altro: guida, pulsante di installazione, file per il calendario e notifiche">
 
-- **File per il calendario:** esporta un file `.ics` con tutte le dosi in programma da oggi in poi. Il calendario del telefono può così avvisarti anche quando CareMe è chiusa.
+- **File per il calendario:** esporta un file `.ics` con tutte le dosi in programma da oggi in poi. Il calendario del telefono può così avvisarti anche quando CureMe è chiusa.
 - **Copia dei dati:** salva e ripristina tutti i dati, oppure condividi una sola terapia, in un file JSON. Le foto sono incluse.
 
 <br clear="right">
@@ -164,6 +164,8 @@ Per lo stesso motivo, durante lo sviluppo attiva **Update on reload** negli stru
 
 Se cambia una funzione, aggiorna entrambe le guide.
 
+L'app prima si chiamava CareMe. Nel codice i nomi dell'archivio, della cache e dei tipi di file restano `careme` di proposito: cambiandoli, le app installate perderebbero l'accesso ai dati.
+
 ### Aggiungere una lingua
 
 Copia un blocco in `i18n.js`, traducilo e aggiungilo a `LANGS`. Fai lo stesso con le voci di `changelog.json`: quelle mancanti appaiono in inglese.
@@ -174,4 +176,4 @@ Servi la cartella principale del repository in HTTPS da un qualsiasi host static
 
 ## Avvertenza
 
-CareMe ripete ciò che inserisci. Non verifica dosi o interazioni e non sostituisce il parere del medico o del farmacista.
+CureMe ripete ciò che inserisci. Non verifica dosi o interazioni e non sostituisce il parere del medico o del farmacista.

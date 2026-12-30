@@ -1,10 +1,10 @@
-# CareMe
+# CureMe
 
 **English** | [Italiano](README.it.md)
 
 A small web app that keeps track of your medication schedule: what to take, how much, when, and how far along you are. It is built for the awkward cases, such as a dose that steps down every few days.
 
-CareMe is an installable PWA with no back end. Everything you enter stays in your browser, on your device. The interface is available in English, Italian and Spanish.
+CureMe is an installable PWA with no back end. Everything you enter stays in your browser, on your device. The interface is available in English, Italian and Spanish.
 
 <p>
   <img src="docs/screenshots/today.png" width="240" alt="Today view: the day's doses by time, with a counter showing the position in the current phase">
@@ -70,7 +70,7 @@ Record a medicine only when you take it. You can set a daily maximum and write y
 
 <img src="docs/screenshots/refill.png" width="240" align="right" alt="Today view with a refill warning: tablets left, the first dose that would be missed and how many are needed to finish">
 
-Optionally, enter how many tablets, capsules or drops come in a box and how many you have left. CareMe subtracts the exact amount each time you record a dose, including halves and quarters.
+Optionally, enter how many tablets, capsules or drops come in a box and how many you have left. CureMe subtracts the exact amount each time you record a dose, including halves and quarters.
 
 It looks ahead through the schedule, phase changes included, and warns you before the supply runs out. You choose how many days in advance; the default is five. If what you have is enough to finish the therapy, there is no warning. As-needed medicines have no schedule, so they warn when only a few doses are left.
 
@@ -80,7 +80,7 @@ Tap **I bought more** to add a box. The calendar file also gets a refill event, 
 
 ### Language and theme
 
-CareMe follows the browser's language and falls back to English. You can change it in **More**. Names, notes and warnings stay as you typed them.
+CureMe follows the browser's language and falls back to English. You can change it in **More**. Names, notes and warnings stay as you typed them.
 
 The theme follows the phone, light or dark. To keep one regardless of the phone, choose it in **More**.
 
@@ -103,7 +103,7 @@ While the app is closed, nothing can alert you, because there is no server to se
 
 **More** has a button that installs the app. Where the browser does not offer one, such as on iPhone, it shows the steps instead.
 
-The version number is at the bottom of **More**, next to a button that checks for updates. CareMe also checks on its own when it starts and when you return to it after six hours. The notice sums up what changes, covering every version you skipped. A new version is applied only when you tap **Update**, and your data stays in place.
+The version number is at the bottom of **More**, next to a button that checks for updates. CureMe also checks on its own when it starts and when you return to it after six hours. The notice sums up what changes, covering every version you skipped. A new version is applied only when you tap **Update**, and your data stays in place.
 
 Below the version number, **What's new in each version** opens the full release history.
 
@@ -113,7 +113,7 @@ Below the version number, **What's new in each version** opens the full release 
 
 <img src="docs/screenshots/reminders-and-data.png" width="240" align="right" alt="More view: guide, install button, calendar file and notifications">
 
-- **Calendar file:** exports an `.ics` file with every scheduled dose from today onwards. Your calendar app can then remind you even when CareMe is closed.
+- **Calendar file:** exports an `.ics` file with every scheduled dose from today onwards. Your calendar app can then remind you even when CureMe is closed.
 - **Backup:** save and restore all your data, or share a single therapy, as a JSON file. Photos are included.
 
 <br clear="right">
@@ -164,6 +164,8 @@ For the same reason, turn on **Update on reload** in the browser's service worke
 
 When a feature changes, update both guides.
 
+The app used to be called CareMe. Storage, cache and file-type names in the code still say `careme` on purpose: changing them would cut installed apps off from their data.
+
 ### Adding a language
 
 Copy a block in `i18n.js`, translate it and add it to `LANGS`. Do the same for the entries in `changelog.json`; any that are missing appear in English.
@@ -174,4 +176,4 @@ Serve the repository root over HTTPS from any static host. On Cloudflare Pages, 
 
 ## Disclaimer
 
-CareMe repeats back what you enter. It does not check doses or interactions, and it does not replace advice from a doctor or pharmacist.
+CureMe repeats back what you enter. It does not check doses or interactions, and it does not replace advice from a doctor or pharmacist.

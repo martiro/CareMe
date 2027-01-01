@@ -20,6 +20,8 @@ CureMe è una PWA installabile, senza back-end. Tutto ciò che inserisci resta n
 
 Mostra le dosi del giorno in ordine di orario. Tocca il cerchio per registrare una dose, oppure saltala. Ogni dose indica la posizione nella fase in corso («Dose 3 di 5, prese 2») e l'app avvisa quando il giorno dopo la quantità cambia. Le dosi degli ultimi 14 giorni non ancora registrate vengono segnalate.
 
+Scorri di lato per passare al giorno dopo o a quello prima. Sulla riga dei giorni ti sposti di una settimana.
+
 ### Foto dei farmaci
 
 <img src="docs/screenshots/photo.png" width="240" align="right" alt="Vista ingrandita: nome, quantità e foto della scatola e della compressa">

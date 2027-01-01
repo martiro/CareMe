@@ -20,6 +20,8 @@ CureMe is an installable PWA with no back end. Everything you enter stays in you
 
 Shows the day's doses in time order. Tap the circle to record a dose, or skip it. Each dose shows its position in the current phase ("dose 3 of 5, 2 taken"), and the app tells you when the amount changes the next day. Unrecorded doses from the past 14 days are flagged.
 
+Swipe sideways to move to the next or previous day. Swipe the row of days to move by a week.
+
 ### Photos of each medicine
 
 <img src="docs/screenshots/photo.png" width="240" align="right" alt="Enlarged view: name, amount and photos of the box and the tablet">

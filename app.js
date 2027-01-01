@@ -98,6 +98,7 @@ function viewOggi() {
   const prn = S.therapies.filter(x => day >= x.start).flatMap(x => x.items.filter(i => i.kind === 'prn'));
   return `<div class="row sp"><h1>${day === t ? _.today : h(fd(day, { weekday: 'long', day: 'numeric', month: 'short' }))}</h1>${day !== t ? `<button class="btn" data-a="day" data-d="${t}">${_.today}</button>` : `<span class="mut">${h(fd(t))}</span>`}</div>
     <div class="strip">${strip}</div>
+    <div id="day">
     ${day === t && nOld ? `<div class="card row sp"><span class="grow">${_.pastDue(nOld)}</span><button class="btn" data-a="day" data-d="${old}">${_.view}</button></div>` : ''}
     ${day === t ? lowItems().map(x => `<div class="card low"><h3>${h(_.buy(nameOf(x.i)))}</h3><p>${h(stockText(x.i, x.s))}</p><button class="btn" data-a="restock" data-i="${h(x.i.id)}">${_.bought}</button></div>`).join('') : ''}
     ${ds.length ? `<p class="mut">${_.recorded(done, ds.length)}</p>` : `<div class="card">${_.nothing}</div>`}
@@ -106,7 +107,7 @@ function viewOggi() {
       return `<div class="card"><div class="row sp">${pics(i).length ? visual(i, null) : ''}<h3 class="grow">${h(nameOf(i))}</h3>${day === t ? `<button class="btn" data-a="prn" data-i="${h(i.id)}">${_.record}</button>` : ''}</div>
       <p>${h(qtyOf(i.qty, i.unit))}${i.max ? _.maxDay(i.max) : ''}</p>${i.notes ? `<p class="mut">${h(i.notes)}</p>` : ''}${i.warn ? `<p class="err">${h(i.warn)}</p>` : ''}
       <p class="${full ? 'err' : 'mut'}">${u.length ? _.prnCount(u.length, i.max) : _.prnNone}${full ? _.maxReached : ''}</p>
-      ${u.map(p => `<div class="row sp"><span>${_.atHour(hm(p.ts))}</span><button class="skip" data-a="prnDel" data-id="${h(p.id)}">${_.del}</button></div>`).join('')}</div>`; }).join('') : ''}`;
+      ${u.map(p => `<div class="row sp"><span>${_.atHour(hm(p.ts))}</span><button class="skip" data-a="prnDel" data-id="${h(p.id)}">${_.del}</button></div>`).join('')}</div>`; }).join('') : ''}</div>`;
 }
 
 function viewCal() {
@@ -232,6 +233,7 @@ function render() {
   const nu = unread().length;
   $('#nav').innerHTML = [['oggi', _.today], ['avv', _.notices], ['cal', _.calendar], ['ter', _.therapies], ['altro', _.more]].map(([k, l]) =>
     `<button data-a="tab" data-t="${k}"${tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${k === 'avv' && nu ? `<b class="cnt" aria-label="${_.unread(nu)}">${nu}</b>` : ''}${l}</button>`).join('');
+  $('#view').classList.toggle('swipe', tab === 'oggi' && S.therapies.length > 0);
   badge();
 }
 
@@ -575,6 +577,36 @@ const ACT = {
   wipe: () => ask(_.wipeQ, _.wipeP, _.wipe, () => { S = { ...empty(), lang: S.lang, theme: S.theme, tour: true, tick: Date.now() }; try { localStorage.removeItem('dosi'); } catch { } save(); sweep(); close(); render(); }, true),
 };
 function forget(i) { for (const k in S.log) if (k.startsWith(i.id + '|')) delete S.log[k]; S.prn = S.prn.filter(p => p.item !== i.id); S.notes = S.notes.filter(n => !n.k.startsWith(i.id + '|') && n.stock !== i.id); }
+
+// ---------- Scorrimento in Oggi ----------
+// Sulla riga dei giorni si cambia settimana, nel resto della vista si cambia giorno
+let drag = null, dragEnd = 0;
+const dragEl = d => $(d.week ? '.strip' : '#day');
+function dragStop() { const el = drag?.on && dragEl(drag); if (el) el.style.transform = ''; drag = null; }
+document.addEventListener('pointerdown', e => {
+  if (!e.isPrimary) return dragStop(); // secondo dito: è uno zoom
+  drag = null;
+  if (e.pointerType === 'mouse' || dlg.open || !e.target.closest('#view.swipe') || (visualViewport?.scale || 1) > 1.05) return;
+  if (e.clientX < 24 || e.clientX > innerWidth - 24) return; // i bordi servono ai gesti del telefono
+  drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, week: !!e.target.closest('.strip'), on: false };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || !e.isPrimary) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.on) { if (Math.hypot(dx, dy) < 10) return; if (Math.abs(dx) < Math.abs(dy) * 1.3) { drag = null; return; } drag.on = true; }
+  const el = dragEl(drag); if (el) el.style.transform = `translateX(${dx}px)`;
+});
+document.addEventListener('pointercancel', dragStop);
+document.addEventListener('pointerup', e => {
+  if (!drag || !e.isPrimary) return; if (!drag.on) { drag = null; return; }
+  const d = drag, dx = e.clientX - d.x, far = Math.abs(dx); dragEnd = Date.now(); dragStop();
+  if (dlg.open || tab !== 'oggi' || !(far > 60 || (far > 30 && far / (e.timeStamp - d.t) > .4))) return;
+  const dir = dx < 0 ? 1 : -1; day = addDays(day, dir * (d.week ? 7 : 1)); render(); scrollTo(0, 0);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) dragEl(d)?.animate([{ transform: `translateX(${dir * 45}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+});
+// Uno scorrimento iniziato sopra un pulsante non deve mai registrare una dose
+document.addEventListener('click', e => { if (Date.now() - dragEnd < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+visualViewport?.addEventListener('resize', () => document.documentElement.classList.toggle('zoomed', visualViewport.scale > 1.05));
 
 let busy = false; // evita doppi tocchi durante i salvataggi
 document.addEventListener('click', async e => {

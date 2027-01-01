@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.10.0", "date": "2027-01-01",
+    "it": ["In Oggi scorri con il dito per cambiare giorno. Sulla riga dei giorni cambi settimana."],
+    "en": ["In Today, swipe to change day. Swipe the row of days to change week."],
+    "es": ["En Hoy, desliza el dedo para cambiar de día. En la fila de los días cambias de semana."]
+  },
+  {
     "version": "1.9.0", "date": "2026-12-30",
     "it": ["L'app cambia nome: da CareMe a CureMe. I tuoi dati restano al loro posto."],
     "en": ["The app has a new name: CareMe is now CureMe. Your data stays in place."],

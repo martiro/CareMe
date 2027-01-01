@@ -92,3 +92,4 @@ details{margin-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align
 .art{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-top:14px;max-height:44dvh;overflow:hidden}.art .dose{margin:0;padding:0}.fake{display:inline-block;text-align:center;border-radius:12px;padding:10px 14px}.fake.wide{display:block;margin-top:10px}
 input:disabled{opacity:.5}
 .art>*{zoom:.7}.art .chips:not(.slots),.art .mut:not(.cap):not(.fa .mut),.art .ck,.art [data-a=addP]{display:none}
+#view.swipe{min-height:100dvh;overflow-x:clip;touch-action:pan-y pinch-zoom}.zoomed #view.swipe{touch-action:auto}

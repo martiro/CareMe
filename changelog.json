@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.10.2", "date": "2027-01-01",
+    "it": ["I titoli con una data iniziano sempre con la maiuscola."],
+    "en": ["Titles with a date always start with a capital letter."],
+    "es": ["Los títulos con una fecha empiezan siempre con mayúscula."]
+  },
+  {
     "version": "1.10.1", "date": "2027-01-01",
     "it": ["In Oggi la riga dei giorni resta ferma quando cambi giorno.", "Disegno delle pillole più pulito."],
     "en": ["In Today, the row of days stays still when you change day.", "Cleaner pill drawings."],

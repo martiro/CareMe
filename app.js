@@ -145,7 +145,7 @@ function phaseHTML(t, i, p, when, plain) {
 function itemHTML(t, i) {
   let body;
   if (i.kind === 'prn') body = `<p>${_.asNeeded}: ${h(qtyOf(i.qty, i.unit))}${i.max ? _.maxDay(i.max) : ''}</p>${i.warn ? `<p class="err">${h(i.warn)}</p>` : ''}`;
-  else if (i.kind === 'event') body = `<p>${h(fd(C.itemStart(t, i)))}, ${i.time}</p>`;
+  else if (i.kind === 'event') body = `<p class="cap">${h(fd(C.itemStart(t, i)))}, ${i.time}</p>`;
   else {
     const sp = C.phaseSpans(t, i), when = p => _.freqTimes(freqOf(p), p.times.join(_.and)), same = sp.every(p => when(p) === when(sp[0]));
     body = (same && sp[0] ? `<p class="mut cap">${h(when(sp[0]))}</p>` : '') + sp.map(p => phaseHTML(t, i, p, same ? '' : when(p))).join('');

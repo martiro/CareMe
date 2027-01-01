@@ -94,3 +94,4 @@ input:disabled{opacity:.5}
 .art>*{zoom:.7}.art .chips:not(.slots),.art .mut:not(.cap):not(.fa .mut),.art .ck,.art [data-a=addP]{display:none}
 #view.swipe{min-height:100dvh;overflow-x:clip;touch-action:pan-y pinch-zoom}.zoomed #view.swipe{touch-action:auto}
 .head{flex-wrap:nowrap;min-height:48px}.head h1{white-space:nowrap}.head .date{font-size:min(1.75rem,6.4vw)}.head .btn{flex:none}
+#view h1::first-letter,#view h2::first-letter,.head .mut::first-letter,.rev .grow div::first-letter{text-transform:uppercase}

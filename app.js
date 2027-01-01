@@ -56,7 +56,7 @@ function pill(q, c, s = 30, mark = '') {
   if (mark === 'skipped') return box + '<circle cx="12" cy="12" r="10.500" fill="none" stroke="var(--mut)" stroke-width="1.800"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="var(--mut)" stroke-width="2.200" stroke-linecap="round"/></svg>';
   if (mark === 'late') return box + '<circle cx="12" cy="12" r="10.500" fill="var(--card)" stroke="var(--late)" stroke-width="1.800"/><path d="M12 6.500v6.500M12 16.800v.1" stroke="var(--late)" stroke-width="2.800" stroke-linecap="round"/></svg>';
   const f = q == null ? 1 : q >= 1 ? 1 : q, a = 2 * Math.PI * f, x = 12 + 9.5 * Math.sin(a), y = 12 - 9.5 * Math.cos(a);
-  const shape = f === 1 ? '<circle cx="12" cy="12" r="9.500"' : `<path d="M12 12V2.500A9.500 9.500 0 ${f > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z"`;
+  const shape = f === 1 ? '<circle cx="12" cy="12" r="10.500"' : `<path d="M12 12V2.500A9.500 9.500 0 ${f > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z"`;
   return box + `<circle cx="12" cy="12" r="10.500" fill="var(--card)" stroke="${c}" stroke-width="1.800"/>${shape} fill="${c}"/></svg>`;
 }
 // Foto del farmaco, se c'è, con accanto la quantità disegnata
@@ -96,7 +96,7 @@ function viewOggi() {
   for (let n = 1; n <= 14; n++) { const d = addDays(t, -n), m = C.dayDoses(S.therapies, d).filter(x => !S.log[x.key]).length; if (m) { nOld += m; old = d; } }
   const slots = Map.groupBy ? [...Map.groupBy(ds, d => d.time)] : Object.entries(ds.reduce((o, d) => ((o[d.time] ??= []).push(d), o), {}));
   const prn = S.therapies.filter(x => day >= x.start).flatMap(x => x.items.filter(i => i.kind === 'prn'));
-  return `<div class="row sp"><h1>${day === t ? _.today : h(fd(day, { weekday: 'long', day: 'numeric', month: 'short' }))}</h1>${day !== t ? `<button class="btn" data-a="day" data-d="${t}">${_.today}</button>` : `<span class="mut">${h(fd(t))}</span>`}</div>
+  return `<div class="row sp head"><h1${day === t ? '' : ' class="date"'}>${day === t ? _.today : h(fd(day, { weekday: 'long', day: 'numeric', month: 'short' }))}</h1>${day !== t ? `<button class="btn" data-a="day" data-d="${t}">${_.today}</button>` : `<span class="mut">${h(fd(t))}</span>`}</div>
     <div class="strip">${strip}</div>
     <div id="day">
     ${day === t && nOld ? `<div class="card row sp"><span class="grow">${_.pastDue(nOld)}</span><button class="btn" data-a="day" data-d="${old}">${_.view}</button></div>` : ''}

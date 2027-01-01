@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.10.1", "date": "2027-01-01",
+    "it": ["In Oggi la riga dei giorni resta ferma quando cambi giorno.", "Disegno delle pillole più pulito."],
+    "en": ["In Today, the row of days stays still when you change day.", "Cleaner pill drawings."],
+    "es": ["En Hoy, la fila de los días no se mueve al cambiar de día.", "Dibujo de las pastillas más limpio."]
+  },
+  {
     "version": "1.10.0", "date": "2027-01-01",
     "it": ["In Oggi scorri con il dito per cambiare giorno. Sulla riga dei giorni cambi settimana."],
     "en": ["In Today, swipe to change day. Swipe the row of days to change week."],
